@@ -251,7 +251,8 @@ test('CAPTCHA, clave de la UI y límite propio por IP delante del envío del có
   assert.equal(net.calls.find(call => call.url.includes('siteverify')).json.secret, process.env.TURNSTILE_SECRET_KEY);
   assert.equal((await start(b, { idempotencyKey: 'alta-x-1' })).status, 400, 'la clave la genera la UI con crypto.randomUUID');
   assert.equal((await start(b, { externalRef: 'web-x' })).status, 400);
-  for (let i = 0; i < 6; i++) await start(b, { idempotencyKey: 'no-vale' });
+  // 30 por hora y por IP (26-11-2026; antes 10: muchos teléfonos comparten una IP de su operadora).
+  for (let i = 0; i < 26; i++) await start(b, { idempotencyKey: 'no-vale' });
   const limited = await start(b);
   assert.equal(limited.status, 429, 'la IP tiene su techo por hora');
   assert.ok(Number(limited.headers.get('retry-after')) > 0);

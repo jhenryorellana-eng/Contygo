@@ -36,7 +36,7 @@ async function handle(req: NextRequest, voiced: boolean) {
   const audio = body.audio === undefined ? null : readTurnAudio(body.audio);
   if (body.audio !== undefined && !audio) return json({ ok: false, error: "invalid_audio" }, 400);
   const question = typeof body.question === "string" ? body.question.trim() : "";
-  if (!audio && (!question || question.length > 600)) return json({ ok: false, error: "invalid_question" }, 400);
+  if (!audio && (!question || question.length > 1000)) return json({ ok: false, error: "invalid_question" }, 400);
 
   const costReply = local.id === LOTTERY_SERVICE ? LOTTERY_COST_REPLY : undefined;
   // Without the model (no credit, down), a written doubt still gets what is known for certain (28-10-2026).

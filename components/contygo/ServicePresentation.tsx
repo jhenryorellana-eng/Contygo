@@ -46,6 +46,6 @@ export default function ServicePresentation({ service }: { service: ContygoServi
         </section>
       </div>
     </main>
-    <footer className={s.footer}><span>ContyGo · USA LatinoPrime</span><p>Apoyo administrativo y tecnológico para la preparación de trámites. Sin representación legal ni garantía de decisiones de las autoridades.</p><Link href="/#servicios">Volver a todos los servicios</Link></footer>
+    <footer className={s.footer}><span>ContyGo · USA Latino Prime</span><p>Apoyo administrativo y tecnológico para la preparación de trámites. Sin representación legal ni garantía de decisiones de las autoridades.</p><Link href="/#servicios">Volver a todos los servicios</Link></footer>
   </div>;
 }

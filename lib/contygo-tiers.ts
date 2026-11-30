@@ -58,7 +58,7 @@ export const TIER_BLURBS: Readonly<Record<string, string>> = {
   "preparacion-audiencia": "45 minutos con Henry para saber qué esperar.",
   "i-485": "La residencia del menor con I-360 aprobado.",
   asilo: "Tu solicitud, tu declaración y tus pruebas.",
-  reapertura: "Si faltaste a tu audiencia: pide reabrirlo.",
+  reapertura: "Si faltaste a tu audiencia: pide reabrir tu caso.",
   "i-360": "La petición SIJS del menor ante USCIS.",
   "visa-juvenil": "Custodia, I-360 y residencia, en un proceso.",
   // The steps of the route after the first (their sheets use the same tickets).

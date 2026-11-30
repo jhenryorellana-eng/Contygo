@@ -39,6 +39,7 @@ import { useGuide } from "../guide/useGuide";
 import GuideCaption from "../guide/GuideCaption";
 import PhoneField, { COUNTRIES, splitPhone } from "../guide/PhoneField";
 import AdvisorSwitch from "./AdvisorSwitch";
+import { trackJourney } from "@/lib/meta/pixel-client";
 import s from "./ContractCheckout.module.css";
 
 type Terms = { version: string; es: string; en: string };
@@ -87,10 +88,12 @@ function useTurnstile(siteKey: string | null, slot: string) {
   const container = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  /** The widget's script did not arrive after three tries (a weak connection, a blocker): the form says so. */
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const element = container.current;
     if (!siteKey || !element || !slot) return;
-    let cancelled = false;
+    let cancelled = false, tries = 0, timer: number | undefined;
     const theme = element.closest("[data-contygo-theme]")?.getAttribute("data-contygo-theme") === "light" ? "light" : "dark";
     const mount = () => {
       if (cancelled || widget.current || !window.turnstile) return;
@@ -101,24 +104,38 @@ function useTurnstile(siteKey: string | null, slot: string) {
         "error-callback": () => setToken(null),
       });
     };
-    let script = document.querySelector<HTMLScriptElement>("script[data-turnstile]");
-    if (!script) {
-      script = document.createElement("script");
-      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      script.async = true; script.defer = true; script.dataset.turnstile = "true";
-      document.head.appendChild(script);
-    }
-    if (window.turnstile) mount(); else script.addEventListener("load", mount, { once: true });
+    let script: HTMLScriptElement | null = null;
+    // A script that fails to download leaves a dead tag: it is taken out and asked for again (26-11-2026; before, every
+    // «Enviar mi código» answered «estamos confirmando que no eres un robot» until the person reloaded by themselves).
+    const load = () => {
+      if (cancelled) return;
+      if (window.turnstile) { mount(); return; }
+      script = document.querySelector<HTMLScriptElement>("script[data-turnstile]");
+      if (!script) {
+        script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true; script.defer = true; script.dataset.turnstile = "true";
+        document.head.appendChild(script);
+      }
+      const tag = script;
+      tag.addEventListener("load", () => { setFailed(false); mount(); }, { once: true });
+      tag.addEventListener("error", () => {
+        tag.remove();
+        if (cancelled) return;
+        if (++tries < 3) timer = window.setTimeout(load, 1500 * tries); else setFailed(true);
+      }, { once: true });
+    };
+    load();
     return () => {
       cancelled = true;
-      script?.removeEventListener("load", mount);
+      window.clearTimeout(timer);
       if (widget.current && window.turnstile) window.turnstile.remove(widget.current);
       widget.current = null;
     };
   }, [siteKey, slot]);
   const reset = useCallback(() => { setToken(null); if (widget.current && window.turnstile) window.turnstile.reset(widget.current); }, []);
   // Sin clave de sitio (desarrollo), el servidor no exige CAPTCHA.
-  return { container, token: siteKey ? token : "dev", reset, required: Boolean(siteKey) };
+  return { container, token: siteKey ? token : "dev", reset, required: Boolean(siteKey), failed };
 }
 
 async function postJson(url: string, body: unknown) {
@@ -261,6 +278,8 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
       const { status, data: body } = await postJson("/api/contratar/servicio", { serviceId: service.id, ...(known.eligible == null ? { answers: known.answers ?? {} } : {}) });
       // Not in contygo's catalog (yet): not a connection problem, the service is not contracted online.
       if (status === 404 && body?.error === "service_not_contractable") { setRetryable(false); setStage("blocked"); setNotice({ tone: "info", ...outcomeMessage({ step: "UNAVAILABLE_ONLINE" }) }); return; }
+      // Our own brake by address (many people behind one network): not a connection problem, and it passes by itself.
+      if (status === 429) { setStage("failed"); setNotice({ tone: "error", title: "Estamos recibiendo muchas solicitudes.", detail: "Espera un minuto y toca «Reintentar». Lo que ya escribiste se conserva." }); return; }
       if (status !== 200 || !body?.ok) throw new Error(body?.error ?? String(status));
       const answer = body as unknown as ServiceData;
       const from = journey.current;
@@ -444,6 +463,8 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
         // Guía §4, paso 3: the UI keeps the verificationId and the exact body; the server keeps nothing.
         setSent({ body: outcome.body, ticket: outcome.ticket, verificationId: outcome.verificationId, maskedEmail: outcome.maskedEmail ?? "", expiresAt: outcome.expiresAt ?? null });
         setMaskedEmail(outcome.maskedEmail ?? ""); setCode(""); setStage("code"); show(outcome);
+        // The person left their details (a path without the guide's contact step, like the assistant, has no other «Lead»).
+        trackJourney("lead", reference.current, service);
         window.requestAnimationFrame(() => codeInput.current?.focus({ preventScroll: true }));
         return;
       case "SIGN": {
@@ -453,6 +474,7 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
         if (token) saveContract({ v: 1, serviceId: service.id, token, caseNumber, clientCreated: outcome.clientCreated });
         setResult({ clientCreated: outcome.clientCreated, caseNumber, signingUrl: outcome.signingUrl ?? null, token, serviceAlreadyLive: outcome.serviceAlreadyLive, firstName: outcome.firstName });
         setStage("done"); setNotice({ tone: "success", ...outcomeMessage(outcome) });
+        trackJourney("contract", reference.current, service);
         return;
       }
       case "EXISTING_CLIENT": {
@@ -481,6 +503,7 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
         if (token) saveContract({ v: 1, serviceId: service.id, token, caseNumber, clientCreated: outcome.clientCreated ?? false });
         setResult({ clientCreated: outcome.clientCreated ?? false, caseNumber, signingUrl: null, token, serviceAlreadyLive: null, firstName: outcome.firstName ?? "" });
         setStage("done"); setNotice({ tone: "info", ...outcomeMessage({ step: "SIGN_LINK_PENDING", caseNumber }) });
+        trackJourney("contract", reference.current, service);
         return;
       }
       case "WRONG_CODE": setCode(""); show(outcome); return;
@@ -553,7 +576,12 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
     if (Object.keys(unanswered).length) { show({ step: "INVALID" }); reopen(unanswered); return; }
     // Nothing is sent when contygo publishes no price for these people: the office quotes it.
     if (notQuotable) { setNotice({ tone: "error", ...outcomeMessage({ step: "PRICE_NOT_QUOTABLE" }), action: "whatsapp" }); return; }
-    if (!captcha.token) { setNotice({ tone: "info", title: "Un momento: estamos confirmando que no eres un robot.", detail: "Cuando termine la verificación, toca «Enviar mi código» otra vez." }); return; }
+    if (!captcha.token) {
+      setNotice(captcha.failed
+        ? { tone: "error", title: "No pudimos cargar la verificación de seguridad.", detail: "Revisa tu conexión y recarga la página: lo que escribiste se conserva. Si sigue igual, escríbenos.", action: "whatsapp" }
+        : { tone: "info", title: "Un momento: estamos confirmando que no eres un robot.", detail: "Cuando termine la verificación, toca «Enviar mi código» otra vez." });
+      return;
+    }
     const answersNow = { ...journey.current.answers, ...extraAnswers };
     // After a cut, the same form and answers go again with the same key: contygo answers the same
     // and nothing is sent twice. Anything else is a new attempt with a new key.

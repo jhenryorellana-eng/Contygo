@@ -115,7 +115,7 @@ export function hearingFinish(outcome: HearingOutcome) {
   return `${PLAN_LINE[outcome.kind]}${soon} ${NEXT_VIDEO}`;
 }
 
-const LEGAL = "Henry es consultor migratorio certificado en el estado de Utah, no abogado: la sesión es orientación personal y no incluye representación legal.";
+const LEGAL = "Henry es consultor de inmigración registrado en Utah, no abogado: la sesión es orientación personal y no incluye representación legal.";
 const UNSURE = "Si no estás seguro de cuál es tu audiencia, escríbele a Henry antes de reservar.";
 
 /** The orientation at the end («Ver mi orientación inicial»): which preparation fits and why. */

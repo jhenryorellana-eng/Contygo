@@ -6,7 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import AdminPanel from "@/components/admin/AdminPanel";
 
 export const metadata: Metadata = {
-  title: "Admin — USA Latino Prime",
+  title: "Admin · ContyGo",
   robots: { index: false, follow: false },
 };
 

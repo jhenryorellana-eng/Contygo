@@ -146,7 +146,7 @@ test('los casos en la página: solo el contador y las historias aprobadas con pe
   assert.ok(/export async function GET/.test(open) && !/export async function (POST|PUT|DELETE)/.test(open));
   assert.ok(open.includes('publicReviews()') && !open.includes('updatedBy'));
   // Los ejemplos solo salen en la vista previa del dueño: con ?ejemplo=1 Y su sesión, marcados y sin guardarse en caché.
-  assert.ok(open.includes('const allowed = (asked === "1" && isAdminRequest(req)) || isPreviewKey(asked);') && open.includes('allowed ? example() : await build()'));
+  assert.ok(open.includes('const allowed = (asked === "1" && isAdminRequest(req)) || isPreviewKey(asked);') && open.includes('allowed ? example() : await fresh()'));
   assert.equal((open.match(/example\(\)/g) || []).length, 2, 'los ejemplos no se usan en ningún otro camino');
   assert.ok(open.includes('"Cache-Control": "private, no-store"') && board.includes('Modo ejemplo.'));
   assert.ok(photo.includes('publicReviewPhoto(params.id)'));

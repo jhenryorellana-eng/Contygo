@@ -228,7 +228,7 @@ export default function ContactDrawer({ contact, advisors, session, services, on
   }
 
   const waHref = contact?.phone
-    ? `https://wa.me/${contact.phone}?text=${encodeURIComponent(`Hola ${contact.name.split(" ")[0]}, soy ${session.name} de USA Latino Prime. Te escribo para ayudarte con tu trámite${service ? ` de ${service.name}` : ""}.`)}`
+    ? `https://wa.me/${contact.phone}?text=${encodeURIComponent(`Hola ${contact.name.split(" ")[0]}, soy ${session.name} de ContyGo. Te escribo para ayudarte con tu trámite${service ? ` de ${service.name}` : ""}.`)}`
     : null;
 
   return (

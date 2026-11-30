@@ -172,3 +172,32 @@ export function trackLeadDeduped(eventId: string, customData?: CustomData): void
     customData: cd,
   });
 }
+
+/** Once per journey and event, however many times the step is repeated (a second «Enviar mi código», a reload). */
+function firstTime(key: string): boolean {
+  try {
+    const name = `contygo.meta.${key}`;
+    if (window.sessionStorage.getItem(name)) return false;
+    window.sessionStorage.setItem(name, "1");
+  } catch { /* No storage: the event id still lets Meta drop a repeat. */ }
+  return true;
+}
+
+/**
+ * The two conversions of the contract path (26-11-2026: since the guide replaced the old funnel the page sent none, so
+ * the campaigns had nothing to optimise on). Both go by Pixel and Conversions API with one id, built from the journey's
+ * own reference, so Meta counts each once. No personal data travels: only the service.
+ *  · «Lead»: the person left name and phone (the guide's contact step, or the code was sent from the contract form).
+ *  · «CompleteRegistration»: the code was confirmed and the contract exists, ready to sign.
+ * Never throws: tracking must not touch the contract.
+ */
+export function trackJourney(step: "lead" | "contract", reference: string, service: { id: string; name: string }): void {
+  try {
+    if (typeof window === "undefined" || !reference || !shouldTrack() || !firstTime(`${step}.${reference}`)) return;
+    const name: MetaEventName = step === "lead" ? "Lead" : "CompleteRegistration";
+    const eventId = `${step}-${reference}`;
+    const data: CustomData = { content_ids: [service.id], content_name: service.name, content_category: CONTENT_CATEGORY };
+    trackBrowser(name, data, eventId);
+    sendToCapi({ eventName: name, eventId, eventSourceUrl: window.location.origin + window.location.pathname, customData: data });
+  } catch { /* best-effort */ }
+}

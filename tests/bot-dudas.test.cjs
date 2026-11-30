@@ -106,7 +106,7 @@ test('la ruta de dudas: mismo origen, servicio válido y una duda de verdad', as
   assert.equal(foreign.status, 403);
   assert.equal((await doubtRoute.POST(b.request('/api/agent/service-doubt', { serviceId: 'nada', question: 'hola' }))).status, 400);
   assert.equal((await doubtRoute.POST(b.request('/api/agent/service-doubt', { serviceId: 'apelacion', question: '   ' }))).status, 400);
-  assert.equal((await doubtRoute.POST(b.request('/api/agent/service-doubt', { serviceId: 'apelacion', question: 'x'.repeat(601) }))).status, 400);
+  assert.equal((await doubtRoute.POST(b.request('/api/agent/service-doubt', { serviceId: 'apelacion', question: 'x'.repeat(1001) }))).status, 400); // the writing box allows 1000
   assert.equal((await doubtRoute.POST(b.request('/api/agent/service-doubt', { serviceId: 'apelacion', audio: { data: '!!', mimeType: 'audio/webm' } }))).status, 400);
   assert.equal(modelCalls.length, 0, 'nada de eso llega al modelo');
 });

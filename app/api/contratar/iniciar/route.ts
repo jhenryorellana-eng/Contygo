@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     if ("response" in parsed) return parsed.response;
     const { body } = parsed;
     const ip = clientIp(req);
-    const limited = checkLimits([{ key: `start:ip:${ip}`, windowSeconds: 3600, max: 10 }]);
+    const limited = checkLimits([{ key: `start:ip:${ip}`, windowSeconds: 3600, max: 30 }]);
     if (limited) return limited;
     const local = contractService(body.serviceId);
     if (!local) return fail("invalid_service", 400);

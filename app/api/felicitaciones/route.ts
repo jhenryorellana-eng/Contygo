@@ -41,13 +41,23 @@ function example(): Body {
     stories: REVIEWS_SAMPLE.map((review, n) => ({ id: `ejemplo-${n + 1}`, name: review.name, service_id: review.serviceId ?? null, rating: review.rating, comment: review.comment, kind: review.kind === "approval" ? "approval" as const : "review" as const, place: review.place ?? null, image_url: review.image ?? null })) };
 }
 
+/** The real answer, read from the store at most once every FRESH_MS per instance; requests that arrive while it is
+    being read wait for that same read instead of starting their own. */
+let reading: Promise<Body> | null = null;
+async function fresh(): Promise<Body> {
+  if (cached && Date.now() - cached.at <= FRESH_MS) return cached.body;
+  reading ??= build().then(body => { cached = { at: Date.now(), body }; return body; }).finally(() => { reading = null; });
+  return reading;
+}
+
 export async function GET(req: NextRequest) {
   const asked = req.nextUrl.searchParams.get("ejemplo");
   if (asked !== null) {
     // The examples: to the owner's session («1»), or to whoever holds the preview link's key. Never cached.
     const allowed = (asked === "1" && isAdminRequest(req)) || isPreviewKey(asked);
-    return NextResponse.json(allowed ? example() : await build(), { headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
+    // Anyone else gets the real answer from the same short memory as the plain request: a made-up «?ejemplo=x» must not
+    // be a way to make every request read the whole store (26-11-2026). Only the CDN copy is skipped, as the URL differs.
+    return NextResponse.json(allowed ? example() : await fresh(), { headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
   }
-  if (!cached || Date.now() - cached.at > FRESH_MS) cached = { at: Date.now(), body: await build() };
-  return NextResponse.json(cached.body, { headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30", "X-Content-Type-Options": "nosniff" } });
+  return NextResponse.json(await fresh(), { headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30", "X-Content-Type-Options": "nosniff" } });
 }

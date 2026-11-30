@@ -31,6 +31,7 @@ export type MetaEventName =
   | "ViewContent"
   | "Lead"
   | "Contact"
+  | "CompleteRegistration"
   | "VideoCompleted"
   | "EvaluationCompleted"
   | "AgentChat"
@@ -42,6 +43,13 @@ const STANDARD_EVENTS: ReadonlySet<MetaEventName> = new Set<MetaEventName>([
   "ViewContent",
   "Lead",
   "Contact",
+  "CompleteRegistration",
+]);
+
+/** Every name this site sends. /api/meta forwards only these to the Conversions API: a made-up «Purchase» from outside
+    would corrupt the figures the campaigns optimise on (26-11-2026). */
+export const META_EVENT_NAMES: ReadonlySet<string> = new Set<MetaEventName>([
+  "PageView", "ViewContent", "Lead", "Contact", "CompleteRegistration", "VideoCompleted", "EvaluationCompleted", "AgentChat", "AgentCall",
 ]);
 
 /** true si es un evento estándar de Meta; false si es custom. */

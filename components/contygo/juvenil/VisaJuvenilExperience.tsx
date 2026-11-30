@@ -27,6 +27,7 @@ import shared from "../rebuild/ServiceIntroFilm.module.css";
 import BrandLoader from "../rebuild/BrandLoader";
 import FilmControls from "../rebuild/FilmControls";
 import { useVideoWaiting } from "../rebuild/useVideoWaiting";
+import { trackJourney } from "@/lib/meta/pixel-client";
 import s from "./VisaJuvenilExperience.module.css";
 
 type Phase = "watch" | "packing" | "interview";
@@ -293,7 +294,19 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
     else if (complete && !doubtsDone) void askDoubtRef.current(undefined, audio);
   });
   const microphoneRef = useRef(microphone); microphoneRef.current = microphone;
+  // Without a microphone (permission denied, none on the device) the writing box opens by itself (26-11-2026): a question
+  // with no tap answers («¿A qué ciudad te mudaste?») showed «puedes escribir tu respuesta» and no box to write in.
+  useEffect(() => { if (microphone.error) setMode("text"); }, [microphone.error]);
 
+
+  /** The lines not warmed during the film: voiced ahead once the person is in the conversation, two at a time. */
+  const coldScripts = useRef<string[]>([]);
+  function warmRest() {
+    const scripts = coldScripts.current.splice(0);
+    if (!scripts.length || voiceRef.current.muted) return;
+    const worker = async () => { while (alive.current && scripts.length) { const text = scripts.shift(); if (text) await voiceRef.current.prefetch(text).catch(() => {}); } };
+    void worker(); void worker();
+  }
 
   async function beginConversation() {
     if (opened.current || !alive.current) return;
@@ -303,6 +316,7 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
       // Like a call: it rings a moment («Llamando…») before the assistant says hello.
       const ringUntil = Date.now() + RING_MS;
       const data = await loadGreeting();
+      warmRest();
       if (Date.now() < ringUntil) await new Promise(resolve => window.setTimeout(resolve, ringUntil - Date.now()));
       if (!alive.current) return;
       const id = ++counter.current;
@@ -332,7 +346,12 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
       if(sessionRef.current.complete||replayCompletion)return;
       void loadGreeting().then(data=>{
         const scripts=[data.message,...(data.scripts??[]).filter(text=>text!==data.message)];
-        const worker=async()=>{while(warming&&scripts.length){const text=scripts.shift();if(text)await voiceRef.current.prefetch(text);}};
+        // During the film only the two lines the person hears first (26-11-2026). Each line of a service without
+        // recorded audio is a live voice session on the model's credit: warming all of them for every visitor who
+        // opens a guide, muted or not, whether or not they ever reach the questions, spent it on people who had left.
+        // The rest is warmed when the conversation actually begins (warmRest); with the voice off, nothing is.
+        const first=voiceRef.current.muted?[]:scripts.splice(0,2); coldScripts.current=scripts;
+        const worker=async()=>{while(warming&&first.length){const text=first.shift();if(text)await voiceRef.current.prefetch(text);}};
         void worker();void worker();
       }).catch(()=>{});
     }, 0);
@@ -481,7 +500,8 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
     if (!sessionRef.current.externalRef) updateSession({ ...sessionRef.current, externalRef });
     const attribution = pageAttribution();
     void leadCaptcha.take().then(captchaToken => fetch("/api/contratar/lead", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
-      body: JSON.stringify({ serviceId, externalRef, displayName, phone, ...(email?.trim() ? { email: email.trim() } : {}), answers, attribution, ...(captchaToken ? { captchaToken } : {}) }) })).catch(() => {});
+      body: JSON.stringify({ serviceId, externalRef, displayName, phone, ...(email?.trim() ? { email: email.trim() } : {}), answers, attribution, ...(captchaToken ? { captchaToken } : {}) }) }))
+      .then(response => { if (response.ok) trackJourney("lead", externalRef, { id: serviceId, name: serviceName }); }).catch(() => {});
   }
 
   function continueToFilm(button: HTMLButtonElement) {

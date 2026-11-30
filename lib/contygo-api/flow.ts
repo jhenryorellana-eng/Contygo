@@ -45,6 +45,10 @@ import type { Attribution, ContractBody } from "./types";
 
 /** Presupuesto por petición del navegador: la ruta tiene maxDuration 60. */
 export const REQUEST_BUDGET_MS = 50_000;
+/** El lead es un extra de ventas: si contygo tarda en guardarlo, no se le deja gastar el plazo del contrato (26-11-2026). */
+const LEAD_SYNC_MS = 4_000;
+/** Lo mínimo que debe quedar para empezar la 1.ª llamada de /contracts, la que envía el código. */
+const FIRST_CALL_MIN_MS = 12_000;
 /** Aunque el plazo esté agotado, el aviso a ventas tiene este margen (best-effort). */
 const REPORT_MARGIN_MS = 5_000;
 
@@ -250,7 +254,11 @@ export async function startContract(input: StartInput, idempotencyKey: string, o
   await syncLead(input.externalRef, buildLeadBody(
     { fullName: form.value.fullName, phoneE164: form.value.phoneE164, email: form.value.email },
     { localServiceId: input.localServiceId, eligible: true, attribution: input.attribution },
-  ), budget);
+  ), { deadline: Math.min(deadline, Date.now() + LEAD_SYNC_MS) });
+
+  // Con poco plazo no se llama: contygo enviaría el código y la respuesta (con el verificationId) ya no llegaría al
+  // navegador; la persona tendría un código en su correo y ninguna pantalla donde escribirlo. La clave queda sin usar.
+  if (deadline - Date.now() < Math.min(FIRST_CALL_MIN_MS, (options.budgetMs ?? REQUEST_BUDGET_MS) / 4)) return { step: "RETRY_LATER", reason: "busy", retryAfter: 5 };
 
   const body = buildContractBody({
     externalRef: input.externalRef,

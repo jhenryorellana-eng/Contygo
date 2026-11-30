@@ -2272,3 +2272,14 @@ html[data-theme-drop]::view-transition-new(root){z-index:2}
 html[data-theme-drop]::view-transition-group(cg-drop){animation:none;z-index:3}
 html[data-theme-drop]::view-transition-old(cg-drop){animation:none;opacity:0}
 html[data-theme-drop]::view-transition-new(cg-drop){animation:none;opacity:1}
+
+/* Legal pages in ContyGo's own colours (26-11-2026). They were the last pages still dressed as the old brand: its logo,
+   its gold and its red. Only navy, green and blue here; the gold tokens are re-pointed inside .legal, nowhere else. */
+.lp.legal { --lp-gold: #25d366; --lp-gold-2: #8fe9b4; --lp-gold-3: #087f46; --lp-red: #25d366; }
+.lp.legal ::selection { background: #8fe9b4; color: #061b3d; }
+.lp-header__logo--contygo, .lp-footer__logo--contygo { background: transparent; border-radius: 0; padding: 0; }
+.lp-header__logo--contygo img { height: 30px; width: auto; }
+.lp-footer__logo--contygo img { height: 34px; width: auto; }
+.legal .legal__box { background: rgba(37, 211, 102, .1); border-left-color: #25d366; }
+.legal .lp-footer { border-top-color: rgba(37, 211, 102, .18); }
+.legal .lp-footer__bottom::before, .legal .lp-footer__bottom::after { content: none; }

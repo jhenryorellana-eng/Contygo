@@ -227,7 +227,7 @@ export const CONTYGO_SERVICES: readonly ContygoService[] = [
       "Audiencia de mérito: recorrer tu historia de principio a fin y practicar las preguntas más difíciles.",
       "Orientación sobre cuándo conviene acudir a un abogado.",
     ],
-    exclusions: ["Henry es consultor migratorio certificado en Utah, no abogado: la sesión es orientación personal y no incluye representación legal.", "No garantiza el resultado de tu audiencia."],
+    exclusions: ["Henry es consultor de inmigración registrado en Utah, no abogado: la sesión es orientación personal y no incluye representación legal.", "No garantiza el resultado de tu audiencia."],
     price: 150,
     // Names as in contygo (13-10-2026): the live price is matched by name.
     plans: [{ name: "Preparación para la segunda audiencia", price: 150 }, { name: "Preparación para la tercera audiencia", price: 350 }],

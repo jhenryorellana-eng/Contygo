@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import { APPOINTMENT_URL, COMMUNITY_URL, via, waLink } from "@/lib/config";
 import { LANDING_FROM_CENTS, landingFaqs as faqs } from "@/lib/contygo-landing-faq";
 import { CONTYGO_SERVICES, VISIBLE_SERVICES, seasonOpen, type ContygoService } from "@/lib/contygo-catalog";
+import { BLACK_FRIDAY } from "@/lib/black-friday";
 import { ALLIES, OWNER_PENDING } from "@/lib/contygo-route";
 import { formatCents, fromPriceLabel, useServicePrices } from "@/lib/contygo-api/prices-client";
 import { CONTYGO_CLAIMS, isPublic } from "@/lib/contygo-claims";
@@ -90,7 +91,10 @@ const HERO_ART = {
   dark: { src: "/contygo/v8/hero-henry-oscuro-1.webp", exit: .1754 },
 } as const;
 // First visit of the session: marked before the first paint, so the entrance never flickers.
-const INTRO = `try{var d=document.documentElement;if(!d.dataset.cgIntro){d.dataset.cgIntro=sessionStorage.getItem("contygo-intro")?"done":"play";sessionStorage.setItem("contygo-intro","1")}}catch(e){}`;
+// Also: once Black Friday is over (the first instant of the Saturday in Utah), the page is marked before anything is
+// painted, and the strip, the hero's sign and the cards' tags stay hidden (BlackFriday.module.css). The page's HTML is
+// built days earlier and always carries them; without this they flashed on every visit until the script removed them.
+const INTRO = `try{var d=document.documentElement;if(Date.now()>=${Date.parse(BLACK_FRIDAY.endsAt)})d.dataset.bf="fuera";if(!d.dataset.cgIntro){d.dataset.cgIntro=sessionStorage.getItem("contygo-intro")?"done":"play";sessionStorage.setItem("contygo-intro","1")}}catch(e){}`;
 const proof = [
   { icon: "shield", text: "Comprueba su registro en Utah", href: "#registro" },
   { icon: "app", text: "En español, desde tu celular" },
@@ -160,6 +164,19 @@ export default function ContygoLanding({ initialServiceId }: { initialServiceId?
   // A shared link hides the landing behind the brand navy until the guide has opened over it,
   // so the person lands on the video, not on the hero. Closing the guide fades it out.
   const [linked, setLinked] = useState(() => service !== null);
+  // The service opened from the page is written in the address (?servicio=…) so that a reload brings the person back to
+  // it (26-11-2026: it was written but never read; someone who left for their mail to copy the code and came back to
+  // a reloaded tab found the top of the landing and no sign of their contract). Closing the guide takes it out again.
+  useEffect(() => {
+    if (initialServiceId) return;
+    const asked = new URLSearchParams(window.location.search).get("servicio");
+    const found = asked ? VISIBLE_SERVICES.find(item => item.id === asked) : null;
+    if (found) setService(found);
+  }, [initialServiceId]);
+  const closeService = () => {
+    setService(null);
+    try { const url = new URL(location.href); if (url.searchParams.has("servicio")) { url.searchParams.delete("servicio"); history.replaceState({}, "", url); } } catch { /* The address stays as it is. */ }
+  };
   // If the guide does not open (a failed chunk, a very slow connection), the landing shows instead of a blank veil.
   useEffect(() => {
     if (!linked) return;
@@ -394,7 +411,7 @@ export default function ContygoLanding({ initialServiceId }: { initialServiceId?
       {/* Without JavaScript the guide never opens: the landing stays readable. */}
       <noscript dangerouslySetInnerHTML={{ __html: `<style>.${s.linkVeil}{display:none}</style>` }} />
     </div>}
-    {service && <ServiceCinemaDialog service={service} origin={origin} onClose={() => setService(null)} />}
+    {service && <ServiceCinemaDialog service={service} origin={origin} onClose={closeService} />}
     {/* The first time the brand's sound plays: what it was, and how to silence it. */}
     {fresh && <div className={heroStyles.soundNote} data-show={soundNote || undefined} role="status" aria-hidden={!soundNote}>
       <span>Sonido activado</span><button type="button" tabIndex={soundNote ? 0 : -1} onClick={() => silence(true)}>Silenciar</button>

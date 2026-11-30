@@ -211,8 +211,8 @@ export default function CongratsShow({ variant = "panel", skin, photo, preview, 
             {mock ? <p className={c.mock}>Cifras de ejemplo</p> : asOf && <p className={c.asof}>Cifras del registro de ContyGo al {asOf}.</p>}
             {start}
           </div> : <div className={c.cover}>
-            <h1>Aprobados, <em>uno por uno.</em></h1>
-            <p>Clientes de ContyGo que ya recibieron su aprobación, contado por ellos.</p>
+            <h1>Los casos de ContyGo, <em>uno por uno.</em></h1>
+            <p>Clientes de ContyGo cuentan cómo les fue, con sus propias palabras.</p>
             {board ? trio : total > 0 && <div className={c.total}><Flaps value={total} pad={String(total).length} /><span>{counts}</span></div>}
             {mock ? <p className={c.mock}>Cifras de ejemplo</p> : asOf && <p className={c.asof}>Cifras del registro de ContyGo al {asOf}.</p>}
             {open ? start : qr}
@@ -228,8 +228,8 @@ export default function CongratsShow({ variant = "panel", skin, photo, preview, 
       </section>
       : <section className={c.wall} aria-label="Todas las felicitaciones">
         <div className={c.cover}>
-          <h1>Aprobados, <em>uno por uno.</em></h1>
-          <p>Clientes de ContyGo que ya recibieron su aprobación, contado por ellos.</p>
+          <h1>Los casos de ContyGo, <em>uno por uno.</em></h1>
+          <p>Clientes de ContyGo cuentan cómo les fue, con sus propias palabras.</p>
         </div>
         {board && <div className={c.panel}>{trio}{table(14)}{mock ? <p className={c.mock}>Cifras de ejemplo</p> : asOf && <p className={c.asof}>Cifras del registro de ContyGo al {asOf}.</p>}</div>}
         {!board && rows.length > 0 && <div className={c.panel}>

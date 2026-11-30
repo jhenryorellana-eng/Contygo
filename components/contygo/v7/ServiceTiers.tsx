@@ -178,6 +178,6 @@ export default function ServiceTiers({ open, warm }: Props) {
       <div ref={run} className={t.run} aria-hidden="true" />
     </div>
 
-    <p className={t.foot}>Con USALatino Prime · Consultor de inmigración registrado en Utah. Precios de honorarios publicados; las tasas del gobierno van aparte. Henry Orellana no es abogado y no puede dar asesoría legal.</p>
+    <p className={t.foot}>Con USA Latino Prime · Consultor de inmigración registrado en Utah. Precios de honorarios publicados; las tasas del gobierno van aparte. Henry Orellana no es abogado y no puede dar asesoría legal.</p>
   </div>;
 }

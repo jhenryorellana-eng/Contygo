@@ -73,7 +73,7 @@ export const SERVICE_FACTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "preparacion-audiencia": [
     // lib/agent/hearing-intake.ts y docs/preparacion-de-audiencia.md.
-    "Es una sesión individual de 45 minutos en español con Henry Orellana, consultor migratorio certificado en el estado de Utah, no abogado: es orientación personal y no incluye representación legal.",
+    "Es una sesión individual de 45 minutos en español con Henry Orellana, consultor de inmigración registrado en Utah, no abogado: es orientación personal y no incluye representación legal.",
     "La preparación para la segunda audiencia (la preliminar) repasa qué pasa ese día, ordena tus preguntas y practica cómo responder con calma. La de la tercera (la de mérito) recorre tu historia de principio a fin y practica las preguntas más difíciles.",
     // ContyGo: minNotice de la pregunta de fecha.
     "Para reservarla en línea, la audiencia debe estar al menos a 7 días. Después de contratar, el equipo agenda la videollamada.",

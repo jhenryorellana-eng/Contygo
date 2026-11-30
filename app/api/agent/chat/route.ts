@@ -18,6 +18,9 @@ interface InMsg {
 }
 
 export async function POST(req: NextRequest) {
+  // Only the old «Prime» widget called this, and it is off the site (26-11-2026): closed, so nobody can spend the
+  // model's credit through it. AGENT_PREVIEW=1 opens it for a local preview.
+  if (process.env.AGENT_PREVIEW !== "1") return NextResponse.json({ ok: false, error: "not_found" }, { status: 404 });
   if (!agentEnabled) {
     return NextResponse.json({ ok: false, error: "not_configured" }, { status: 503 });
   }

@@ -161,7 +161,7 @@ export default function CrmPanel({ session }: { session: SessionInfo }) {
   if (loading && contacts.length === 0) return <div className="admin__loading">Cargando…</div>;
 
   const waMsg = (c: Contact) =>
-    `https://wa.me/${c.phone}?text=${encodeURIComponent(`Hola ${c.name.split(" ")[0]}, soy ${session.name} de USA Latino Prime. Vi tu solicitud${c.service_id ? ` sobre ${getServiceById(c.service_id)?.name ?? "tu trámite"}` : ""} y te escribo para ayudarte.`)}`;
+    `https://wa.me/${c.phone}?text=${encodeURIComponent(`Hola ${c.name.split(" ")[0]}, soy ${session.name} de ContyGo. Vi tu solicitud${c.service_id ? ` sobre ${getServiceById(c.service_id)?.name ?? "tu trámite"}` : ""} y te escribo para ayudarte.`)}`;
 
   function Card({ c, compact }: { c: Contact; compact?: boolean }) {
     const svc = c.service_id ? getServiceById(c.service_id) : undefined;

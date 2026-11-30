@@ -97,7 +97,7 @@ export default function RouteSteps({ seasonal, stars, open, warm, children }: Pr
   const free = OWNER_PENDING.freeWorkPermit;
 
   const groups: CatalogGroup[] = [
-    { id: "tramites-migratorios", title: "Trámites migratorios", short: "Trámites", note: "Con USALatino Prime · Consultor de inmigración registrado en Utah", tone: "azul",
+    { id: "tramites-migratorios", title: "Trámites migratorios", short: "Trámites", note: "Con USA Latino Prime · Consultor de inmigración registrado en Utah", tone: "azul",
       art: ["categoria-asilo", "categoria-corte", "categoria-familia"], items: migratory, foot: "Henry Orellana no es abogado y no puede dar asesoría legal." },
   ];
 

@@ -11,11 +11,12 @@ import { trackBrowser } from "@/lib/meta/pixel-client";
 import { Ico } from "../icons";
 import styles from "./LpHeader.module.css";
 
+// The landing's own sections (26-11-2026: three of the old links pointed at sections that no longer exist).
 const NAV = [
   { href: "/#servicios", label: "Servicios" },
-  { href: "/#como-funciona", label: "Cómo funciona" },
-  { href: "/#app", label: "La app" },
-  { href: "/#opiniones", label: "Opiniones" },
+  { href: "/#recorrido", label: "Cómo funciona" },
+  { href: "/#plataforma", label: "La app" },
+  { href: "/#casos", label: "Casos" },
 ];
 
 export default function LpHeader({ cinematic = false }: { cinematic?: boolean }) {
@@ -31,8 +32,8 @@ export default function LpHeader({ cinematic = false }: { cinematic?: boolean })
   return (
     <header className={"lp-header" + (solid ? " is-solid" : "") + (cinematic ? ` ${styles.cinematic}` : "")}>
       <div className="lp-wrap lp-header__in">
-        <Link href="/" className="lp-header__logo" aria-label="USA Latino Prime — inicio">
-          <Image src="/logo.png" alt="USA Latino Prime" width={48} height={38} priority style={{ width: "auto" }} />
+        <Link href="/" className="lp-header__logo lp-header__logo--contygo" aria-label="ContyGo · Inicio">
+          <Image src="/contygo/brand/logo-dark.png" alt="ContyGo" width={3000} height={849} sizes="132px" priority />
         </Link>
         <nav className="lp-nav" aria-label="Secciones">
           {NAV.map((n) => (

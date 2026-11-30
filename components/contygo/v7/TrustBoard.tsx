@@ -270,7 +270,7 @@ export default function TrustBoard() {
       <div className={b.copy}>
         {data.example && <p className={b.demo}><b>Modo ejemplo.</b> Cifras e historias de muestra, para ver cómo queda. El público no ve esta sección hasta que el contador tenga cifras reales.</p>}
         {title}
-        {totals ? <p className={b.giant}><b>{won}</b><span>casos terminados</span></p> : <p>Clientes de ContyGo que ya recibieron su respuesta, contado por ellos.</p>}
+        {totals ? <p className={b.giant}><b>{won}</b><span>casos terminados</span></p> : <p>Clientes de ContyGo cuentan cómo les fue, con sus propias palabras.</p>}
         {example}
         {minor}
         {go}{fine}

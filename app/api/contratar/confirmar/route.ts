@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
     // contygo corta en 5 intentos por código; aquí, además, un freno por IP y por verificación. La clave por
     // verificación solo se crea si el ticket es nuestro (una comprobación HMAC barata): con un verificationId
     // inventado un barrido de peticiones no puede llenar la memoria de la instancia.
-    const rules = [{ key: `confirm:ip:${clientIp(req)}`, windowSeconds: 3600, max: 30 }];
+    const rules = [{ key: `confirm:ip:${clientIp(req)}`, windowSeconds: 3600, max: 90 }];
     if (typeof body.verificationId === "string" && body.verificationId.length <= 200 && body.body && typeof body.body === "object" && checkVerificationTicket(body.ticket, body.verificationId, body.body)) {
       rules.push({ key: `confirm:v:${createHash("sha256").update(body.verificationId).digest("base64url").slice(0, 22)}`, windowSeconds: 900, max: 8 });
     }

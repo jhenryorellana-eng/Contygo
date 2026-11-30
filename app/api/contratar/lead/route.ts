@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     if (!fullName) return fail("invalid", 400, { errors: { displayName: "Escribe tu nombre." } });
     if (!phoneE164) return fail("invalid", 400, { errors: { phone: "Escribe un teléfono válido, con código de país si no es de EE. UU." } });
     const ip = clientIp(req);
-    const limited = checkLimits([{ key: `lead:ip:${ip}`, windowSeconds: 3600, max: 20 }]);
+    const limited = checkLimits([{ key: `lead:ip:${ip}`, windowSeconds: 3600, max: 60 }]);
     if (limited) return limited;
     const captcha = await verifyCaptcha(body.captchaToken, ip, LEAD_CAPTCHA_ACTION);
     if (!captcha.ok) return fail(captcha.code, captcha.code === "captcha_not_configured" || captcha.code === "captcha_unavailable" ? 503 : 403);

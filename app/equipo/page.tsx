@@ -6,7 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import TeamApp from "@/components/admin/TeamApp";
 
 export const metadata: Metadata = {
-  title: "Equipo — USA Latino Prime",
+  title: "Equipo · ContyGo",
   robots: { index: false, follow: false },
 };
 

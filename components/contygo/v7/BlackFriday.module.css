@@ -83,3 +83,7 @@
   .when{margin-top:0;font-size:15px}
   .fine{font-size:14.5px}
 }
+
+/* After the day (26-11-2026): the opening script of the page marks <html data-bf="fuera"> before the first paint, so the
+   pieces that the pre-built HTML still carries never show. */
+:global(html[data-bf="fuera"]) :is(.strip,.hero,.tag,.banner){display:none!important}

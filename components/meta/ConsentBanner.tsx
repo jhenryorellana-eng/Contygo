@@ -8,6 +8,7 @@
    Estilo inline con el color del tema (#2563c4) para no depender de globals.css.
    ============================================================ */
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { CONSENT_EVENT, CONSENT_STORAGE_KEY, REQUIRE_CONSENT, isInternalPath } from "@/lib/meta/events";
 
@@ -56,9 +57,22 @@ export function ConsentBanner() {
     }
   }, []);
 
-  if (!REQUIRE_CONSENT || !visible || internal) return null;
+  // A service's guide opens as a modal <dialog> (a link like /visa-juvenil opens it on arrival): everything outside it
+  // is inert and behind its backdrop, so a banner left in <body> could be seen but not touched, and the person could
+  // never accept (26-11-2026: on those links the Pixel never loaded). While a modal is open the banner lives inside it.
+  const [host, setHost] = useState<Element | null>(null);
+  useEffect(() => {
+    if (!visible) return;
+    const find = () => setHost(document.querySelector("dialog[open]:modal") ?? document.querySelector("dialog[open]") ?? document.body);
+    find();
+    const observer = new MutationObserver(find);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
+    return () => observer.disconnect();
+  }, [visible]);
 
-  return (
+  if (!REQUIRE_CONSENT || !visible || internal || !host) return null;
+
+  return createPortal(
     <div
       data-consent-banner
       role="dialog"
@@ -135,6 +149,7 @@ export function ConsentBanner() {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    host,
   );
 }

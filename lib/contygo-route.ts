@@ -38,7 +38,7 @@ export const ROUTE_STEPS: readonly RouteStep[] = [
     flow: ["Mira el video", "Elige tu estado", "Revisa los requisitos antes de pagar", "Practica en el simulador ContyGo"],
     freedom: "Con tu licencia, eliges libremente la empresa con la que quieres trabajar.",
   },
-  { id: "negocios", name: "Negocios", line: "Crea y haz crecer tu empresa.", art: "categoria-empresa", services: ["llc"], soon: ["EIN y licencias de negocio", "Taxes de tu negocio", "Marketing para tu negocio"] },
+  { id: "negocios", name: "Negocios", line: "Crea y haz crecer tu empresa.", art: "categoria-empresa", services: ["llc"], soon: ["EIN y licencias de negocio", "Impuestos de tu negocio", "Marketing para tu negocio"] },
   { id: "patrimonio", name: "Patrimonio e inversión", line: "Construye tu futuro y el de tu familia.", art: "categoria-patrimonio", services: [], soon: ["Tu primera casa", "Primeros activos financieros", "Educación en inversión"] },
 ];
 

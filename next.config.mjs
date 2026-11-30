@@ -6,6 +6,9 @@ const nextConfig = {
   // Live API uses Node's WebSocket implementation and optional native modules.
   // Keep the SDK out of Next 14's server bundle (bufferUtil.mask otherwise fails).
   experimental: { serverComponentsExternalPackages: ["@google/genai"] },
+  // An optimised image is kept an hour (the default is 60 s: under traffic every size of every picture would be made
+  // again each minute). Not longer: a picture replaced under the same name must show up soon after publishing.
+  images: { minimumCacheTTL: 3600 },
 
   // Cabeceras de seguridad para todas las rutas. La CSP lleva SOLO frame-ancestors: un script-src
   // rompería los scripts en línea de Next, Turnstile, GSAP, el Pixel de Meta y Gemini Live.
@@ -57,8 +60,13 @@ const nextConfig = {
     };
     // La Lotería de Visas, fuera del sitio por ahora (30-10-2026): sus links van a la portada. Temporal, para poder volver.
     const hidden = ["/loteria-de-visas", "/guia-loteria-de-visas"].map((source) => ({ source, destination: "/", permanent: false }));
+    // The old presentation pages (/servicios/<slug de contygo.app>) go to the service's guide (26-11-2026): four of them
+    // said «la presentación en video todavía no está disponible» although the film exists, and all sent the person out
+    // to contygo.app instead of the contract on this page. /<slug> is already an alias of every guide (see the map).
+    const presentations = [{ source: "/servicios/:slug", destination: "/:slug", permanent: false }];
     return [
       ...hidden,
+      ...presentations,
       ...Object.entries(map).flatMap(([canonical, aliases]) =>
         aliases.map((alias) => ({
           source: `/${alias}`,

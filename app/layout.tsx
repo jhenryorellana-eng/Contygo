@@ -6,7 +6,6 @@ import { MetaPixel } from "@/components/meta/MetaPixel";
 import { PixelRouteTracker } from "@/components/meta/PixelRouteTracker";
 import { ConsentBanner } from "@/components/meta/ConsentBanner";
 import AgentWidget from "@/components/agent/AgentWidget";
-import { agentEnabled } from "@/lib/agent/server";
 
 const nunito = localFont({
   src: "../public/fonts/nunito-latin-variable.woff2",
@@ -30,6 +29,8 @@ const sourceSans = localFont({
   style: "normal",
   variable: "--font-sans",
   display: "swap",
+  // Only the legal pages and the team's panel use it: not worth a preload on every visit to the landing.
+  preload: false,
 });
 
 const sourceSerif = localFont({
@@ -39,6 +40,7 @@ const sourceSerif = localFont({
   adjustFontFallback: "Times New Roman",
   variable: "--font-serif",
   display: "swap",
+  preload: false,
 });
 
 // What WhatsApp shows when the link is sent (09-11-2026): ContyGo, no longer UsaLatinoPrime. The picture is the owner's,
@@ -65,8 +67,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
-  // Small copies of /logo.png (1714 px, 935 KB): the browser downloads the icon on every visit.
-  icons: { icon: { url: "/icon-64.png", sizes: "64x64", type: "image/png" }, apple: { url: "/apple-icon-180.png", sizes: "180x180" } },
+  // The ContyGo symbol on the brand navy (26-11-2026; until then the tab and the iPhone home screen still showed the
+  // old «USA Latino Prime» logo). New file names, so no browser keeps the old one.
+  icons: { icon: { url: "/icon-contygo-64.png", sizes: "64x64", type: "image/png" }, apple: { url: "/apple-icon-contygo-180.png", sizes: "180x180" } },
   openGraph: {
     title: SHARE_TITLE,
     description: SHARE_DESCRIPTION,
@@ -108,7 +111,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <MetaPixel />
         <PixelRouteTracker />
         <ConsentBanner />
-        <AgentWidget enabled={agentEnabled || process.env.AGENT_PREVIEW === "1"} />
+        {/* «Prime», the old brand's chat and voice call (it greeted as «USA Latino Prime» on /califica): off the site since
+            26-11-2026. The landing's assistant is LandingChat. AGENT_PREVIEW=1 brings it back in a local preview only. */}
+        {process.env.AGENT_PREVIEW === "1" && <AgentWidget enabled />}
       </body>
     </html>
   );

@@ -1,7 +1,9 @@
 /* Vídeo 2 técnico de cada servicio (26-10-2026): cómo resuelve el caso la plataforma de ContyGo, con sus pantallas
    reales, el precio y el tiempo, y la invitación a crear el contrato. Generado por el estudio de vídeos (HyperFrames +
    voz de Sofía en Cartesia); no editar a mano. Versiones web de 720p (28-10-2026); los originales de 1080p están en
-   «Contygo plataforma /videos-2/finales». Un servicio sin entrada aquí conserva su vídeo anterior. */
+   «Contygo plataforma /videos-2/finales». Un servicio sin entrada aquí conserva su vídeo anterior.
+   01-12-2026: la escena del precio de permiso de trabajo ($150), cambio de corte ($298) y reapertura ($700) se rehízo
+   sobre el original (misma tarjeta, misma voz) porque decían el precio anterior: son los archivos «v5». */
 export type TechFilm = { src: string; poster: string; duration: number };
 export const TECH_PLATFORM_FILMS: Record<string, TechFilm> = {
   "apelacion": {
@@ -15,7 +17,7 @@ export const TECH_PLATFORM_FILMS: Record<string, TechFilm> = {
     "duration": 132.89
   },
   "cambio-corte": {
-    "src": "/contygo/films/v2/cambio-corte-video2-v4-720p.mp4",
+    "src": "/contygo/films/v2/cambio-corte-video2-v5-720p.mp4",
     "poster": "/contygo/films/v2/cambio-corte-video2-v4-poster.jpg",
     "duration": 105.3
   },
@@ -55,7 +57,7 @@ export const TECH_PLATFORM_FILMS: Record<string, TechFilm> = {
     "duration": 140.65
   },
   "permiso-de-trabajo": {
-    "src": "/contygo/films/v2/permiso-de-trabajo-video2-v4-720p.mp4",
+    "src": "/contygo/films/v2/permiso-de-trabajo-video2-v5-720p.mp4",
     "poster": "/contygo/films/v2/permiso-de-trabajo-video2-v4-poster.jpg",
     "duration": 132.61
   },
@@ -65,7 +67,7 @@ export const TECH_PLATFORM_FILMS: Record<string, TechFilm> = {
     "duration": 122.3
   },
   "reapertura": {
-    "src": "/contygo/films/v2/reapertura-video2-v4-720p.mp4",
+    "src": "/contygo/films/v2/reapertura-video2-v5-720p.mp4",
     "poster": "/contygo/films/v2/reapertura-video2-v4-poster.jpg",
     "duration": 120.88
   },

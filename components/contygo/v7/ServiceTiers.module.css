@@ -105,9 +105,6 @@
   .price{font-size:21px}
 }
 
-/* Black Friday: the short tag («−50%»), on the corner of the drawing, so it never covers the name. */
-.tiers .offer{left:-6px;top:-9px;opacity:var(--q)}
-.tiers .offer i{display:none}
 .edge{display:none}
 
 /* ---- La sección se queda quieta mientras pasan los tramos, y cada efecto marca el cambio a su manera ---- */

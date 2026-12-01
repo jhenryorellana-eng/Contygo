@@ -22,7 +22,6 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import { VISIBLE_SERVICES } from "@/lib/contygo-catalog";
 import { fromPriceLabel, useServicePrices } from "@/lib/contygo-api/prices-client";
 import { OWNER_PENDING } from "@/lib/contygo-route";
-import { BlackFridayTag } from "./BlackFriday";
 import { useClubDoor } from "./CommunityButton";
 import { useHenryDoor } from "./AppointmentButton";
 import type { Star } from "./ServiceShowcase";
@@ -70,7 +69,7 @@ export default function HelpWays({ stars }: { stars: Star[] }) {
     ...(club.href ? [{ id: "club" as const, name: "ContyGo Club", tab: "Club", claim: "Aprende cada paso en vivo", fact: "Lunes a jueves", live: true,
       foot: `Fundadores: $25 al mes${clubSeatsLeft !== null ? `. Quedan ${clubSeatsLeft} de 100` : ""}`,
       href: club.href, cta: "Unirme al Club", link: club.link, knob: <Plus />, knobRef: club.seat as Ref<HTMLSpanElement>,
-      extra: <><BlackFridayTag className={w.offer} />{club.door}</>,
+      extra: club.door,
       peek: <div className={w.peek} data-peek="club"><small>La semana en el Club</small>
         <ul>{CLUB_WEEK.map(([days, name]) => <li key={days}><b>{days}</b><span>{name}</span></li>)}</ul>
       </div> }] : []),

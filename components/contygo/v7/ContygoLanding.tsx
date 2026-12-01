@@ -7,7 +7,6 @@ import { flushSync } from "react-dom";
 import { APPOINTMENT_URL, COMMUNITY_URL, via, waLink } from "@/lib/config";
 import { LANDING_FROM_CENTS, landingFaqs as faqs } from "@/lib/contygo-landing-faq";
 import { CONTYGO_SERVICES, VISIBLE_SERVICES, seasonOpen, type ContygoService } from "@/lib/contygo-catalog";
-import { BLACK_FRIDAY } from "@/lib/black-friday";
 import { ALLIES, OWNER_PENDING } from "@/lib/contygo-route";
 import { formatCents, fromPriceLabel, useServicePrices } from "@/lib/contygo-api/prices-client";
 import { CONTYGO_CLAIMS, isPublic } from "@/lib/contygo-claims";
@@ -15,7 +14,6 @@ import { CONTENT_CATEGORY } from "@/lib/meta/events";
 import { trackBrowserWhenReady } from "@/lib/meta/pixel-client";
 import themeStyles from "../v6/ExperienceTheme.module.css";
 import GreenThread from "./GreenThread";
-import { BlackFridayHero, BlackFridayStrip } from "./BlackFriday";
 import AppPhone from "./AppPhone";
 import RegistryStage from "./RegistryStage";
 import { PUBLIC_REGISTER } from "../rebuild/CertificateShowcase";
@@ -91,10 +89,7 @@ const HERO_ART = {
   dark: { src: "/contygo/v8/hero-henry-oscuro-1.webp", exit: .1754 },
 } as const;
 // First visit of the session: marked before the first paint, so the entrance never flickers.
-// Also: once Black Friday is over (the first instant of the Saturday in Utah), the page is marked before anything is
-// painted, and the strip, the hero's sign and the cards' tags stay hidden (BlackFriday.module.css). The page's HTML is
-// built days earlier and always carries them; without this they flashed on every visit until the script removed them.
-const INTRO = `try{var d=document.documentElement;if(Date.now()>=${Date.parse(BLACK_FRIDAY.endsAt)})d.dataset.bf="fuera";if(!d.dataset.cgIntro){d.dataset.cgIntro=sessionStorage.getItem("contygo-intro")?"done":"play";sessionStorage.setItem("contygo-intro","1")}}catch(e){}`;
+const INTRO = `try{var d=document.documentElement;if(!d.dataset.cgIntro){d.dataset.cgIntro=sessionStorage.getItem("contygo-intro")?"done":"play";sessionStorage.setItem("contygo-intro","1")}}catch(e){}`;
 const proof = [
   { icon: "shield", text: "Comprueba su registro en Utah", href: "#registro" },
   { icon: "app", text: "En español, desde tu celular" },
@@ -277,7 +272,6 @@ export default function ContygoLanding({ initialServiceId }: { initialServiceId?
   return <div ref={root} className={`${s.page} ${themeStyles.surface}`} data-contygo-theme={theme} data-theme-ready={ready}>
     <script dangerouslySetInnerHTML={{ __html: INTRO }} />
     <a className={s.skip} href="#servicios">Saltar a servicios</a>
-    <BlackFridayStrip />
     <header className={s.header} data-scrolled={scrolled} data-cta={headerCta}>
       <div className={s.headerInner}>
         <a className={s.logo} href="#inicio" aria-label="ContyGo · Inicio"><Image src={logo} width={3000} height={849} alt="ContyGo" priority sizes="160px" /></a>
@@ -316,8 +310,6 @@ export default function ContygoLanding({ initialServiceId }: { initialServiceId?
           {fresh ? <HeroStory theme={theme} lift={on("pantalla")} /> : <Image key={theme} src={HERO_ART[theme].src} alt="Henry Orellana revisa un trámite en el celular; de la pantalla sale una cinta verde que sube hasta el símbolo de ContyGo." fill priority unoptimized sizes="(max-width:760px) 100vw, 52vw" />}
           {/* The official symbol, exact to the pixel, where the ribbon's curl points (after the photo: GreenThread reads the first img). */}
           {on("simbolo") && <span className={s.heroMark} data-loop aria-hidden="true"><Image src={`/contygo/v7/simbolo-${theme === "dark" ? "oscuro" : "claro"}.png`} alt="" width={568} height={640} unoptimized priority /></span>}
-          {/* After the photo and the symbol: GreenThread reads this box's first img. */}
-          {on("letrero") && <BlackFridayHero className={fresh ? heroStyles.sign : undefined} />}
           {fresh && on("cifras") && <HeroCaption where="art" paidCount={paidCount} fromPrice={fromPrice} clients={clients} />}
         </div>
       </section>
@@ -332,8 +324,6 @@ export default function ContygoLanding({ initialServiceId }: { initialServiceId?
 
       {/* The cases, where a visitor arrives: the scoreboard and the way into the stories (only when there are figures or stories). */}
       {fresh && <TrustBoard />}
-
-      {/* The Black Friday banner stood here until 24-11-2026: the owner took it out. Its strip and its sign now lead to the route. */}
 
       {/* The assistant's promise, right under the hero: where a visitor decides. */}
       {fresh && <AssistantDoor />}

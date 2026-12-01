@@ -28,7 +28,7 @@ export function useFresh(): [boolean, (next: boolean) => void] {
    one off and on, so the owner can see it and say; what he settles on becomes the hero. `HERO_OFF` is how it starts:
    without the three pieces he never asked for. */
 export const HERO_PARTS = [
-  ["pantalla", "Pantalla que sale del teléfono"], ["cifras", "Cifras"], ["luces", "Luces de fondo"], ["letrero", "Letrero Black Friday"],
+  ["pantalla", "Pantalla que sale del teléfono"], ["cifras", "Cifras"], ["luces", "Luces de fondo"],
   ["bandera", "Bandera"], ["simbolo", "Símbolo ✓"], ["comprobaciones", "Las 3 comprobaciones"],
 ] as const;
 const HERO_OFF = ["pantalla", "cifras", "luces"], PARTS_KEY = "cg-hero-off";

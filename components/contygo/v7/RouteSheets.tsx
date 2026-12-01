@@ -32,7 +32,6 @@ import { OWNER_PENDING, ROUTE_STEPS, stepOpen, stepServices, type RouteStep } fr
 import { LANDING_NEEDS } from "@/lib/agent/landing-chat-ui";
 import { TIER_BLURBS } from "@/lib/contygo-tiers";
 import { fromPriceLabel, useServicePrices } from "@/lib/contygo-api/prices-client";
-import { BlackFridayTag } from "./BlackFriday";
 import page from "./ContygoLanding.module.css";
 import t from "./ServiceTiers.module.css";
 import s from "./RouteSheets.module.css";
@@ -158,7 +157,6 @@ export function StarterSheet({ step, index, permit, itin, open, warm }: { step: 
             <span className={`${t.blurb} ${s.sBlurb}`}><b className={s.most}>Más pedido</b> · {need.hint}</span>
             {price && <span className={`${t.price} ${s.sPrice}`}><small>desde</small> {price}</span>}
             <i className={`${t.rowGo} ${s.sGo}`}><Arrow /></i>
-            <BlackFridayTag className={t.offer} />
           </button>; })}
           {permit && <button type="button" className={t.row} data-row data-star={TOPS.length + 1} style={{ "--n": TOPS.length } as CSSProperties} onClick={event => open(permit, event.currentTarget)} onPointerEnter={() => warm(permit)} onPointerDown={() => warm(permit)} onFocus={() => warm(permit)}>
             <span className={`${t.rowArt} ${s.sArt}`} data-flight-art><Image src="/contygo/v8/servicio-permiso-de-trabajo.webp" alt="" fill sizes="88px" /></span>
@@ -166,7 +164,6 @@ export function StarterSheet({ step, index, permit, itin, open, warm }: { step: 
             <span className={`${t.blurb} ${s.sBlurb}`}>{free ?? "Si tu asilo lleva 150 días o más en trámite, prepara tu I-765 desde la app."}</span>
             {free ? <span className={`${t.price} ${s.sPrice}`}>Gratis</span> : from && <span className={`${t.price} ${s.sPrice}`}><small>desde</small> {from}</span>}
             <i className={`${t.rowGo} ${s.sGo}`}><Arrow /></i>
-            {!free && <BlackFridayTag className={t.offer} />}
           </button>}
         </div>
         {itin && <p className={s.fine}><button type="button" onClick={event => open(itin, event.currentTarget)} onPointerEnter={() => warm(itin)} onFocus={() => warm(itin)}>¿Aún no tienes ITIN? <b>Empieza aquí</b></button></p>}
@@ -194,7 +191,6 @@ export function StepSheet({ step, index, open, warm }: { step: RouteStep; index:
             {TIER_BLURBS[item.id] && <span className={t.blurb}>{TIER_BLURBS[item.id]}</span>}
             {item.free ? <span className={t.price}>Gratis</span> : from && <span className={t.price}><small>desde</small> {from}</span>}
             <i className={t.rowGo}><Arrow /></i>
-            {!item.free && <BlackFridayTag className={t.offer} />}
           </button>; })}
         </div>}
         {waiting.length > 0 && <ul className={s.waiting} data-unfold={ready ? undefined : ""} style={{ "--span": (waiting.length + (ready ? 1 : 0)) * .4 + 1 } as CSSProperties} aria-label={step.licences ? "Licencias" : ready ? "Próximamente" : "Lo que viene"}>{waiting.map((item, n) => <li key={item.name} data-first={item.first} style={{ "--n": n + (ready ? 1.5 : 0) } as CSSProperties}>

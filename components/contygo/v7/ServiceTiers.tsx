@@ -24,7 +24,6 @@ import { waLink } from "@/lib/config";
 import type { ContygoService } from "@/lib/contygo-catalog";
 import { ASK_BLURB, TIER_BLURBS, TIERS, tierServices } from "@/lib/contygo-tiers";
 import { fromPriceLabel, useServicePrices } from "@/lib/contygo-api/prices-client";
-import { BlackFridayTag } from "./BlackFriday";
 import t from "./ServiceTiers.module.css";
 
 /* 21-11-2026: with the scenes on the covers the owner felt the services «no resaltan tanto, más resaltan las imágenes».
@@ -158,7 +157,6 @@ export default function ServiceTiers({ open, warm }: Props) {
                   {TIER_BLURBS[item.id] && <span className={t.blurb}>{TIER_BLURBS[item.id]}</span>}
                   {item.free ? <span className={t.price}>Gratis</span> : from && <span className={t.price}><small>desde</small> {from}</span>}
                   <i className={t.rowGo}><Arrow /></i>
-                  {!item.free && <BlackFridayTag className={t.offer} />}
                 </button>; })}
                 {tier.ask.map((item, n) => <a key={item.name} className={t.row} data-row data-ask style={order(services.length + n)} href={waLink(item.message)} aria-label={`Preguntar por ${item.name}`}>
                   <span className={t.rowArt}><Image src={img(item.art)} alt="" fill sizes="64px" /></span>

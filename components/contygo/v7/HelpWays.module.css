@@ -76,9 +76,6 @@
 .card .go:focus-visible,.tab:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(hover:hover){.card .go:hover{transform:translateY(-2px)}.go:hover .knob{transform:rotate(-35deg)}.card[data-way=club] .go:hover .knob{transform:rotate(90deg)}}
 .card .go:active{transform:scale(.98)}
-/* Black Friday: the Club's tag, on the corner of its sheet. */
-.ways .offer{left:auto;right:10px;top:10px}
-.ways .offer i{display:inline}
 
 /* ---- La sección se queda quieta mientras pasan los productos ---- */
 @media(min-height:520px){
@@ -111,7 +108,6 @@
   .body{margin:0 14px 14px;padding:20px 22px 18px}
   .claim{font-size:24px}
   .foot{font-size:16px}
-  .ways .offer{right:16px;top:16px}
 }
 /* ---- Pantalla ancha: la hoja se abre en dos, el color a un lado y los datos al otro ---- */
 @media(min-width:1000px){

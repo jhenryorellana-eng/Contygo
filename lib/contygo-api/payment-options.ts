@@ -253,3 +253,36 @@ export const PAYMENT_NOTE_EXACT_TOTAL = "El total exacto aparece en tu contrato 
 /** Cuando contygo no publica precio para esa cantidad de personas. */
 export const PAYMENT_NOTE_NOT_QUOTABLE = "Para esa cantidad, consulta el precio con la oficina.";
 export const PAYMENT_NOTE_NO_ROW = "Tu contrato mostrará tu plan de pagos exacto.";
+
+// ---------------------------------------------------------------- resumen para la carta del equipo (/links)
+
+/** Una forma de pago ya escrita, con sus números para dibujarla. Los calcula contygo: aquí solo se copian de la fila. */
+export interface PayWay { single: boolean; line: string; totalCents: number; downCents: number; after: number; eachCents: number; lastCents: number; frequency: "weekly" | "monthly" }
+/** El mismo paquete con más personas de un rol que cambia el precio (dos menores, tres…). */
+export interface PeoplePrice { count: number; role: string; ways: PayWay[] }
+
+export const payWay = (row: CatalogPaymentBreakdown, frequency: "weekly" | "monthly"): PayWay => ({
+  single: row.installmentCount === 1, line: paymentLabel(row, frequency).line, totalCents: row.totalCents, downCents: row.downpaymentCents,
+  after: row.installmentsAfterDownpayment, eachCents: row.perInstallmentCents, lastCents: row.lastInstallmentCents, frequency,
+});
+
+/**
+ * Las formas de pago publicadas de un paquete y, si su precio cambia con las personas de un rol (pricingRules), las de
+ * cada cantidad que contygo cotiza con otro total. Sin filas publicadas no hay nada: nunca se calcula aquí.
+ */
+export function planPayments(plan: CatalogPlan, roleLabel: (roleKey: string) => string): { ways: PayWay[]; people: PeoplePrice[] } {
+  const options = paymentOptionsOf(plan);
+  const people: PeoplePrice[] = [];
+  for (const rule of plan.pricingRules ?? []) {
+    const counts = new Set<number>();
+    for (const option of options) for (const row of option.byRoleCount ?? []) if (row.roleKey === rule.roleKey && row.status === "quoted" && row.totalCents !== option.totalCents) counts.add(row.count);
+    for (const count of Array.from(counts).sort((a, b) => a - b).slice(0, 6)) {
+      const ways = options.flatMap(option => {
+        const row = option.byRoleCount?.find(item => item.roleKey === rule.roleKey && item.count === count);
+        return row?.status === "quoted" ? [payWay(row, option.frequency)] : [];
+      });
+      if (ways.length) people.push({ count, role: roleLabel(rule.roleKey), ways });
+    }
+  }
+  return { ways: options.map(option => payWay(option, option.frequency)), people };
+}

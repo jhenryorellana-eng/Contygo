@@ -7,9 +7,10 @@
    ============================================================ */
 import { VISIBLE_SERVICES, serviceVariants, type ContygoService } from "@/lib/contygo-catalog";
 import { text } from "@/lib/contygo-api/checkout";
-import { formatMoney, paymentLabel, paymentOptionsOf } from "@/lib/contygo-api/payment-options";
+import { formatMoney, paymentLabel, paymentOptionsOf, planPayments } from "@/lib/contygo-api/payment-options";
 import type { CatalogPlan, CatalogService } from "@/lib/contygo-api/types";
-import { EXTRAS_SEEN_ON, LINK_SECTIONS } from "@/lib/contygo-links";
+import { LINK_SECTIONS, payLine, type LinkPlan } from "@/lib/contygo-links";
+import { requirementsText } from "@/lib/contygo-requisitos";
 import { GENERAL_FACTS, SERVICE_FACTS } from "./service-faq";
 import { serviceScript } from "./service-scripts";
 import { serviceBlock } from "./service-knowledge";
@@ -68,6 +69,10 @@ function serviceSheet(service: ContygoService, remotes: CatalogService[], juveni
     return [serviceBlock(local, remote), plans.length ? `Precio (honorarios de ContyGo, en dólares; las tasas del gobierno se pagan aparte):\n${plans.map(planLine).join("\n")}` : "Precio: no disponible ahora; se ve en la página del servicio."].join("\n");
   });
   const facts = SERVICE_FACTS[service.id] ?? [], checked = serviceScript(service.id)?.doubts ?? [], link = linkOf(service.id);
+  // What the owner dictated for the client (the card's «Copiar requisitos»), with today's payment. A draft is not knowledge yet.
+  const requirements = items.find(item => item.key === service.id)?.requirements;
+  const live: LinkPlan[] = (remotes.find(item => item.slug === service.slug)?.plans ?? []).filter(plan => plan.priceCents > 0).sort((a, b) => a.priceCents - b.priceCents)
+    .map(plan => ({ name: text(plan.name), dollars: plan.priceCents / 100, ways: planPayments(plan, () => "").ways }));
   // The questions the platform itself asks before the contract: the service's real requirements.
   const asks = (family.length ? family : [service]).flatMap(local => remotes.find(item => item.slug === local.slug)?.eligibilityQuestions ?? []).map(question => text(question.prompt)).filter(Boolean);
   return [
@@ -75,6 +80,7 @@ function serviceSheet(service: ContygoService, remotes: CatalogService[], juveni
     ...sheets,
     ...(link ? [`Link para el cliente: https://${link}`] : []),
     ...(facts.length ? [`Hechos comprobados:\n${list(facts)}`] : []),
+    ...(requirements?.confirmed ? [`Requisitos que el equipo envía al cliente (los dictó Henry; el arancel es una tasa del gobierno, aparte de los honorarios):\n${requirementsText(requirements, payLine(live, requirements.payNote)).replace(/\*/g, "")}`] : []),
     ...(asks.length ? [`Preguntas con las que la plataforma revisa el caso antes del contrato (son sus requisitos):\n${list(Array.from(new Set(asks)))}`] : []),
     ...(juvenile && !juvenile.brain ? [juvenileStates()] : []),
     ...(juvenile?.bulletin ? [bulletinBlock(juvenile.bulletin)] : []),
@@ -84,7 +90,7 @@ function serviceSheet(service: ContygoService, remotes: CatalogService[], juveni
 
 const ABOUT_LINKS = "- Cada servicio tiene su link: abre la página con la guía del servicio (vídeo, preguntas para revisar el caso y el contrato). El cliente puede hacer su contrato él mismo desde el celular.";
 const extras = () => items.filter(item => !item.slug).map(item =>
-  `- ${item.name}: ${item.about}${item.plans ? ` Precio (visto en su página el ${EXTRAS_SEEN_ON}): ${item.plans.map(plan => `${plan.name} $${plan.dollars}${plan.per ?? ""}`).join(", ")}.` : ""} Link: https://${item.url}`);
+  `- ${item.name}: ${item.about}${item.plans ? ` Precio (${item.priceFrom ?? "el de su página"}): ${item.plans.map(plan => `${plan.name} $${plan.dollars}${plan.per ?? ""}`).join(", ")}.` : ""} Link: https://${item.url}`);
 /** A service in one line, for when the question is about another one: enough to point to it, with its «desde». */
 function serviceLine(service: ContygoService, remotes: CatalogService[]) {
   const prices = (remotes.find(item => item.slug === service.slug)?.plans ?? []).map(plan => plan.priceCents).filter(cents => cents > 0);

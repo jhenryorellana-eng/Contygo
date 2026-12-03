@@ -5,17 +5,21 @@
    three actions always in sight (the message for the client's chat, straight to WhatsApp, or the link alone). What a
    client asks next (who it is for, what it includes) opens under the row, and each row has the assistant's own box:
    a question written there is about that service (components/contygo/links/TeamChat.tsx). Prices come from the platform as on the rest
-   of the site (useServicePrices): while they load or if they fail, no price is shown, never an old one. */
-import { useEffect, useMemo, useRef, useState } from "react";
+   of the site (useServicePrices): while they load or if they fail, no price is shown, never an old one.
+   03-12-2026, the owner: each price says how it is paid — «Pago único», or the parts drawn (the first payment and the
+   ones that follow, as the platform publishes them) — and each service has «Copiar requisitos»: what the client needs
+   for the contract and what is uploaded, to paste in the client's chat (lib/contygo-requisitos.ts). */
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { EXTRAS_SEEN_ON, LINK_SECTIONS, type LinkItem, type LinkPlan } from "@/lib/contygo-links";
+import { CLUB_SEEN_ON, LINK_SECTIONS, SESSION_SET_ON, amount, linkLine, linkMessage, lower, money, paidAtOnce, payLine, waysLine, type LinkItem, type LinkPlan } from "@/lib/contygo-links";
+import { requirementSections, requirementsText } from "@/lib/contygo-requisitos";
+import { formatMoney, type PayWay } from "@/lib/contygo-api/payment-options";
 import { useServicePrices, type PriceMap } from "@/lib/contygo-api/prices-client";
 import { copyText } from "./copy";
 import Brain3D from "./Brain3D";
 import TeamChat, { ServiceAsk } from "./TeamChat";
 import s from "./LinksMenu.module.css";
 
-const money = (dollars: number) => "$" + dollars.toLocaleString("en-US");
 const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** The plans to show: the item's own, or the live ones of its service. `null` = a priced service whose price is not known yet. */
@@ -24,23 +28,18 @@ function plansOf(item: LinkItem, prices: PriceMap | null): LinkPlan[] | null | u
   if (!item.slug) return undefined;
   const live = prices?.[item.slug];
   if (!live) return null;
-  return [...live.plans].sort((a, b) => a.priceCents - b.priceCents).map(plan => ({ name: plan.name.es || plan.name.en || "", dollars: plan.priceCents / 100 }));
+  return [...live.plans].sort((a, b) => a.priceCents - b.priceCents).map(plan => ({ name: plan.name.es || plan.name.en || "", dollars: plan.priceCents / 100, ways: plan.ways, people: plan.people }));
 }
-const amount = (plan: LinkPlan) => money(plan.dollars) + (plan.per ?? "");
-const each = (plans: LinkPlan[]) => plans.map(plan => `${plan.name} ${amount(plan)}`).join(", ");
-const clean = (name: string) => name.replace(" · ", " - ");
-
-function message(item: LinkItem, plans: LinkPlan[] | null | undefined) {
-  const price = !plans?.length ? "" : plans.length > 1 ? `Precio: desde ${amount(plans[0])} (${each(plans)})\n` : `Precio: ${amount(plans[0])}\n`;
-  return `*${clean(item.name)}*\n${price}${item.say}\nhttps://${item.url}`;
-}
-const line = (item: LinkItem, plans: LinkPlan[] | null | undefined) => `${clean(item.name)}${plans?.length ? ": " + (plans.length > 1 ? each(plans) : amount(plans[0])) : ""}\nhttps://${item.url}`;
+const payments = (count: number, frequency: PayWay["frequency"]) => frequency === "weekly" ? (count === 1 ? "pago semanal" : "pagos semanales") : count === 1 ? "pago mensual" : "pagos mensuales";
+/** «2 menores»: the role as the platform names it, in plural; a name of several words is not guessed. */
+const who = (count: number, role: string) => !role || /\s/.test(role) ? `${count} personas` : `${count} ${role.toLowerCase()}${/[aeiouáéíóú]$/i.test(role) ? "s" : "es"}`;
 
 const stroke = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const Icon = {
   copy: <svg viewBox="0 0 24 24" {...stroke} strokeWidth="2.3" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5" /><path d="M5 15h-.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" /></svg>,
   link: <svg viewBox="0 0 24 24" {...stroke} strokeWidth="2.4" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.400-6.400l-1.200 1.200" /><path d="M14 10a4.5 4.5 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1.200-1.200" /></svg>,
   whatsapp: <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2a9.800 9.800 0 0 0-8.400 14.800L2.300 21.800l4.900-1.300A9.800 9.800 0 1 0 12 2.200zm0 1.800a8 8 0 1 1-4.200 14.800l-.3-.2-2.700.7.700-2.600-.2-.3A8 8 0 0 1 12 4zm-3.300 3.900c-.2 0-.5.100-.7.400-.300.300-1 1-1 2.400s1 2.800 1.200 3c.100.200 2 3.200 5 4.300 2.500 1 3 .800 3.500.700.500 0 1.700-.700 2-1.400.200-.700.200-1.200.100-1.400l-.500-.300-1.800-.900c-.300-.100-.500-.100-.700.200l-.800 1c-.100.200-.300.200-.600.100-.300-.200-1.200-.500-2.300-1.400a8.500 8.500 0 0 1-1.600-2c-.200-.300 0-.400.100-.600l.400-.500.300-.500v-.500l-.800-2c-.200-.500-.400-.500-.600-.500h-.200z" /></svg>,
+  list: <svg viewBox="0 0 24 24" {...stroke} strokeWidth="2.3" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5" /><path d="M9 4.500V3h6v1.500M9 10.500h6M9 14.500h6" /></svg>,
   done: <svg viewBox="0 0 24 24" {...stroke} strokeWidth="3" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>,
   find: <svg viewBox="0 0 24 24" {...stroke} strokeWidth="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.800-3.800" /></svg>,
   more: <svg viewBox="0 0 24 24" {...stroke} strokeWidth="2.800" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
@@ -64,11 +63,45 @@ function Copy({ text, label, icon, kind, className }: { text: () => string; labe
   );
 }
 
+/** One way to pay, drawn as its parts: what is paid first, and the payments that follow. */
+function Way({ way }: { way: PayWay }) {
+  if (way.single) return <span className={s.part}><b>{formatMoney(way.totalCents)}</b><small>en un solo pago</small></span>;
+  return (
+    <>
+      <span className={s.part}><b>{formatMoney(way.downCents)}</b><small>cuota inicial</small></span>
+      <i aria-hidden="true">+</i>
+      <span className={s.part}><b>{way.after} × {formatMoney(way.eachCents)}</b><small>{payments(way.after, way.frequency)}{way.lastCents !== way.eachCents ? `, el último de ${formatMoney(way.lastCents)}` : ""}</small></span>
+    </>
+  );
+}
+
+/** A package that can be paid in parts: each way the platform publishes and, if the price changes with the people, each quoted count. */
+function Pay({ plan }: { plan: LinkPlan }) {
+  const ways = plan.ways ?? [];
+  return (
+    <div className={s.pay}>
+      <h4>{ways.length === 1 ? "Se paga en partes" : ways.every(way => !way.single) ? `Se paga en partes, de ${ways.length} formas` : `Se paga de ${ways.length} formas`}</h4>
+      <ul className={s.ways}>
+        {ways.map((way, index) => <Fragment key={way.line}>{index > 0 && <li className={s.or} aria-hidden="true">o</li>}<li><Way way={way} /></li></Fragment>)}
+      </ul>
+      {plan.people?.map(group => (
+        <p className={s.people} key={`${group.role}-${group.count}`}>
+          <span>Con {who(group.count, group.role)}</span><i className={s.dots} /><b>{formatMoney(group.ways[0].totalCents)}</b>
+          <small>{group.ways.map(way => lower(way.line)).join("; o ")}</small>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMap | null; flash: boolean; onJump: (key: string) => void }) {
   const [open, setOpen] = useState(false);
+  const [listed, setListed] = useState(false);
   const plans = plansOf(item, prices);
-  const text = () => message(item, plans);
+  const text = () => linkMessage(item, plans);
   const details = Boolean(item.who || item.includes?.length);
+  const once = paidAtOnce(plans), parts = plans?.length === 1 && !once && plans[0].ways?.length ? plans[0] : null;
+  const requirements = item.requirements, pay = payLine(plans, requirements?.payNote);
   return (
     <article className={s.item} id={`servicio-${item.key}`} data-flash={flash || undefined}>
       <Image src={`/contygo/v8/${item.art}.webp`} alt="" width={64} height={64} />
@@ -80,13 +113,19 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
             <span className={s.price}>{plans.length > 1 && <small>desde</small>}{money(plans[0].dollars)}{plans.length === 1 && plans[0].per ? <sub>{plans[0].per}</sub> : null}</span>
           ) : plans === null ? <span className={s.pending} aria-label="Cargando el precio" /> : null}
         </div>
-        {item.top && <span className={s.top}>Más pedido</span>}
+        {(item.top || once) && <p className={s.tags}>{item.top && <span className={s.top}>Más pedido</span>}{once && <span className={s.once}>Pago único</span>}</p>}
         <p className={s.about}>{item.about}</p>
         {plans && plans.length > 1 && (
           <ul className={s.plans}>
-            {plans.map(plan => <li key={plan.name}><span>{plan.name}</span><i className={s.dots} /><b>{amount(plan)}</b></li>)}
+            {plans.map(plan => (
+              <Fragment key={plan.name}>
+                <li><span>{plan.name}</span><i className={s.dots} /><b>{amount(plan)}</b></li>
+                {plan.ways?.some(way => !way.single) && <li className={s.planPay}>{waysLine(plan)}</li>}
+              </Fragment>
+            ))}
           </ul>
         )}
+        {parts && <Pay plan={parts} />}
         <div className={s.meta}>
           <a className={s.url} href={`https://${item.url}`} target="_blank" rel="noopener noreferrer">{item.url.split("/").map((part, index) => index ? <span key={index}>/<wbr />{part}</span> : part)}</a>
           {details && (
@@ -108,6 +147,21 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
         <a className={`${s.act} ${s.wa}`} href={`https://wa.me/?text=${encodeURIComponent(text())}`} target="_blank" rel="noopener noreferrer">{Icon.whatsapp}<span>WhatsApp</span></a>
         <Copy text={() => `https://${item.url}`} label="Link" icon={Icon.link} />
       </div>
+      {requirements && (
+        <div className={s.reqs}>
+          <Copy text={() => requirementsText(requirements, pay)} label="Copiar requisitos" icon={Icon.list} />
+          <button type="button" className={`${s.act} ${s.see}`} aria-expanded={listed} aria-label={`${listed ? "Ocultar" : "Ver"} los requisitos de ${item.name}`} onClick={() => setListed(value => !value)}>{listed ? "Ocultar" : "Ver"}{Icon.more}</button>
+          {listed && (
+            <div className={`${s.details} ${s.reqList}`}>
+              {!requirements.confirmed && <p className={s.draft}><b>Borrador.</b> Falta que Henry confirme esta lista.</p>}
+              {requirementSections(requirements, pay).map(section => (
+                <Fragment key={section.title}><h4>{section.title}</h4><ol>{section.items.map(entry => <li key={entry}>{entry}</li>)}</ol></Fragment>
+              ))}
+              {!pay && <p className={s.unpaid}>El pago se añade cuando carga el precio.</p>}
+            </div>
+          )}
+        </div>
+      )}
       {item.slug && <ServiceAsk serviceId={item.key} name={item.name} onJump={onJump} />}
     </article>
   );
@@ -146,7 +200,7 @@ export default function LinksMenu() {
     items: section.items.filter(item => !q || plain(`${item.name} ${item.about} ${section.title} ${item.url}`).includes(q)),
   })).filter(section => section.items.length), [q]);
 
-  const everything = () => "ContyGo - Carta de servicios\n\n" + LINK_SECTIONS.map(section => section.title.toUpperCase() + "\n" + section.items.map(item => line(item, plansOf(item, prices))).join("\n")).join("\n\n");
+  const everything = () => "ContyGo - Carta de servicios\n\n" + LINK_SECTIONS.map(section => section.title.toUpperCase() + "\n" + section.items.map(item => linkLine(item, plansOf(item, prices))).join("\n")).join("\n\n");
 
   return (
     <div className={s.page}>
@@ -155,7 +209,7 @@ export default function LinksMenu() {
           <Image className={s.logo} src="/contygo/brand/logo-dark.png" alt="ContyGo" width={170} height={40} priority />
           <Brain3D className={s.hero} />
           <h1>Carta de servicios</h1>
-          <p>El precio, el link y lo que incluye cada servicio, listos para enviar al cliente.</p>
+          <p>El precio, cómo se paga, los requisitos y el link de cada servicio, listos para enviar al cliente.</p>
           <span className={s.seen}>{Icon.seen}Precios al día</span>
         </div>
       </header>
@@ -196,8 +250,10 @@ export default function LinksMenu() {
             <h2>Antes de dar un precio</h2>
             <ul>
               <li>Los precios de los servicios se leen de la plataforma cada vez que abres esta página: <b>siempre son los de hoy</b>.</li>
-              <li>Los del Club y de la asesoría con Henry son los que mostraban sus páginas el {EXTRAS_SEEN_ON}.</li>
-              <li>«Copiar mensaje» copia el nombre, el precio y el link; «WhatsApp» abre el mismo mensaje para elegir el chat.</li>
+              <li>Con cada precio va cómo se paga: «Pago único», o la cuota inicial y los pagos que siguen. También salen de la plataforma.</li>
+              <li>El precio del Club es el que mostraba su página el {CLUB_SEEN_ON}; el de la asesoría con Henry lo indicó Henry el {SESSION_SET_ON}.</li>
+              <li>«Copiar mensaje» copia el nombre, el precio, cómo se paga y el link; «WhatsApp» abre el mismo mensaje para elegir el chat.</li>
+              <li>«Copiar requisitos» copia lo que el cliente necesita para su contrato y lo que sube a la plataforma, con el pago de hoy. Una lista marcada «Borrador» todavía no la confirmó Henry.</li>
               <li>El asistente responde con lo que ContyGo tiene escrito de cada servicio; en la fila de un servicio, responde sobre ese servicio. Si no tiene un dato, lo dice: confírmalo antes de responder.</li>
               <li>Henry Orellana es consultor de inmigración registrado en Utah. <b>No es abogado</b> y no da asesoría legal.</li>
             </ul>

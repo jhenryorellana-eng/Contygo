@@ -29,7 +29,13 @@ test('sabe cada servicio visible con su link, y el precio solo cuando viene de l
   const blind = teamKnowledge([]);
   assert.equal((blind.match(/Paquete «/g) || []).length, 0);
   assert.equal((blind.match(/Precio: no disponible ahora/g) || []).length >= VISIBLE_SERVICES.length, true);
-  assert.doesNotMatch(blind.split('OTROS PRODUCTOS')[0], /\$\d/);
+  // (La tasa del gobierno que dictó el dueño para la apelación no es un precio de ContyGo: va en sus requisitos.)
+  assert.doesNotMatch(blind.split('OTROS PRODUCTOS')[0].replace('Pago del arancel: $1,060', ''), /\$\d/);
+  // Los requisitos que dictó el dueño (03-12-2026) los sabe tal cual, con el pago de hoy; un borrador todavía no.
+  assert.match(knowledge, /Requisitos que el equipo envía al cliente[^\n]*\nA\. Documentos para el contrato de apelación ante la BIA\n1\. Pasaporte o ID \(integrantes del asilo\)/);
+  assert.match(knowledge, /4\. Zelle: 801-941-3479 - Jimy Henry Orellana\n/);
+  assert.equal((knowledge.match(/Requisitos que el equipo envía al cliente/g) || []).length, 1);
+  assert.match(knowledge, /Asesoría personalizada con Henry:.*Precio \(indicado por Henry el 3 de diciembre de 2026\): Cita \$70\./);
 });
 
 test('sus reglas: solo lo escrito, sin asesoría legal, y lo que no sabe lo dice', () => {

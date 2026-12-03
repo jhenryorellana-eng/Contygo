@@ -4,8 +4,10 @@
    Se piden una sola vez por carga de página y se comparten entre todas las tarjetas. Mientras llegan,
    o si fallan, no hay precio: nunca se muestra el de lib/contygo-catalog.ts (puede estar desactualizado). */
 import { useEffect, useState } from "react";
+import type { PayWay, PeoplePrice } from "./payment-options";
 
-export type PlanPrice = { name: { es?: string; en?: string }; priceCents: number };
+/** `ways`: how the package is paid, as contygo publishes it (absent on an old API). `people`: its price with more people of a role. */
+export type PlanPrice = { name: { es?: string; en?: string }; priceCents: number; ways?: PayWay[]; people?: PeoplePrice[] };
 export type PriceMap = Record<string, { fromCents: number; plans: PlanPrice[] }>;
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });

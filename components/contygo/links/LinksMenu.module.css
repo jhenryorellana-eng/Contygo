@@ -73,13 +73,32 @@
 .price sub{font:800 13px/1 var(--head);vertical-align:baseline;letter-spacing:0;color:var(--muted);text-shadow:none}
 .pending{flex:none;width:58px;height:20px;border-radius:8px;background:linear-gradient(90deg,#ffffff14,#ffffff38,#ffffff14);background-size:200% 100%;animation:wait 1.2s linear infinite}
 @keyframes wait{to{background-position:-200% 0}}
-.top{display:inline-block;margin:6px 0 0;padding:3px 9px;border-radius:40px;background:var(--green);color:var(--navy);font:800 12px/1.1 var(--head);box-shadow:0 0 18px #25d36666}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.top{display:inline-block;padding:3px 9px;border-radius:40px;background:var(--green);color:var(--navy);font:800 12px/1.1 var(--head);box-shadow:0 0 18px #25d36666}
 .about{margin:5px 0 0;color:var(--muted);font-size:14.5px;line-height:1.37}
 .plans{margin:9px 0 0;padding:9px 11px;list-style:none;border-radius:12px;background:#0000002e;box-shadow:inset 0 0 0 1px #ffffff14}
 .plans li{display:flex;align-items:baseline;gap:7px;font-size:14.5px;font-weight:700;line-height:1.25;color:#e6eefb}
 .plans li+li{margin-top:5px}
 .plans b{font:800 16px/1 var(--head);white-space:nowrap;color:var(--mint)}
 .plans .dots{border-bottom-width:2px;translate:0 -3px}
+/* How it is paid. One payment is a quiet tag beside «Más pedido»; in parts, the parts are drawn: what is paid first,
+   and the payments that follow. With more people of a role (two minors) the total goes on a leader, as on a menu. */
+.once{display:inline-block;padding:3px 9px;border-radius:40px;box-shadow:inset 0 0 0 1.5px #8dffb580;color:var(--mint);font:800 12px/1.1 var(--head)}
+.planPay{display:block!important;margin-top:1px!important;font-size:12.5px!important;font-weight:600!important;color:var(--muted)!important}
+.pay{margin:9px 0 0;padding:10px 11px 11px;border-radius:12px;background:#0000002e;box-shadow:inset 0 0 0 1px #ffffff14}
+.pay h4{margin:0 0 7px;font:800 13.5px/1.1 var(--head);letter-spacing:0;color:var(--sky)}
+.ways{margin:0;padding:0;list-style:none}
+.ways li{display:flex;align-items:stretch;gap:6px}
+.ways i{align-self:center;font:800 16px/1 var(--head);font-style:normal;color:var(--muted)}
+.ways .or{justify-content:center;margin:3px 0;font:800 12.5px/1 var(--head);color:var(--muted)}
+.part{flex:1 1 0;min-width:0;padding:7px 9px 8px;border-radius:10px;background:#25d36614;box-shadow:inset 0 0 0 1px #25d3664d}
+.part:first-child:not(:only-child){flex:0 0 auto}
+.part b{display:block;font:800 17px/1.1 var(--head);letter-spacing:-.02em;white-space:nowrap;color:var(--mint)}
+.part small{display:block;margin-top:2px;font-size:12.5px;line-height:1.25;color:#dbe6f6}
+.people{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;margin:9px 0 0;font-size:14px;font-weight:700;line-height:1.25;color:#e6eefb}
+.people .dots{border-bottom-width:2px;translate:0 -3px}
+.people b{font:800 15.5px/1 var(--head);white-space:nowrap;color:var(--mint)}
+.people small{flex-basis:100%;margin-top:1px;font-size:12.5px;font-weight:600;color:var(--muted)}
 .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;min-height:30px}
 .url{min-width:0;color:var(--mint)!important;font-weight:800;font-size:14px;line-height:1.25;text-decoration:none}
 .url:hover{text-decoration:underline}
@@ -91,7 +110,8 @@
 .details h4{margin:10px 0 3px;font:800 13.5px/1.1 var(--head);letter-spacing:0;color:var(--sky)}
 .details h4:first-child{margin-top:0}
 .details p{color:#dbe6f6}
-.details ul{margin:0;padding-left:18px;color:#dbe6f6}
+.details ul,.details ol{margin:0;padding-left:18px;color:#dbe6f6}
+.details ol{padding-left:21px}
 .details li+li{margin-top:2px}
 .details li::marker{color:var(--green)}
 
@@ -104,6 +124,15 @@
 .act.main{background:var(--green);box-shadow:0 8px 26px #25d36659;color:var(--navy)!important}
 .act.main:hover{background:var(--mint);box-shadow:0 8px 34px #25d36699}
 .act.wa svg{width:19px;height:19px;color:var(--mint)}
+/* The requirements: one tap copies them for the client's chat; «Ver» shows what goes in the message */
+.reqs{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:7px}
+.see{gap:3px;padding:0 14px}
+.see svg{width:15px;height:15px;transition:rotate .2s}
+.see[aria-expanded="true"] svg{rotate:180deg}
+.reqList{grid-column:1/-1;margin-top:0}
+.draft{margin:0 0 10px;padding:7px 10px;border-radius:10px;background:#2f6fe433;box-shadow:inset 0 0 0 1px #8fb6ff73;font-size:13.5px;line-height:1.3;color:#dbe6f6!important}
+.draft b{color:#fff}
+.unpaid{margin-top:8px;font-size:13px;color:var(--muted)!important}
 .act[data-state="done"],.act[data-state="done"]:hover{background:#fff;box-shadow:0 0 0 4px #25d36659;color:var(--navy)!important}
 .none,.wait{margin:22px 0 0;padding:22px 18px;border-radius:22px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge);text-align:center;font-weight:700;color:var(--muted)}
 .none b,.wait b{display:block;margin-bottom:4px;color:#fff;font:800 19px/1.2 var(--head)}
@@ -139,14 +168,15 @@
   .item:hover{translate:0 -2px}
   .name h3{font-size:19px}
   .acts{grid-column:2;grid-template-columns:auto auto auto 1fr}
+  .reqs{grid-column:2;grid-template-columns:auto auto 1fr}
   .act{min-height:42px;padding:0 14px;font-size:14px}
   .foot{padding:26px 30px}
   .foot .all{width:auto;padding:0 22px}
 }
-@media (prefers-reduced-motion:reduce){.page:before,.cover h1,.band:before,.item[data-flash],.details,.pending{animation:none}.cover h1{background-position:0 0}.act,.item,.more svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.page:before,.cover h1,.band:before,.item[data-flash],.details,.pending{animation:none}.cover h1{background-position:0 0}.act,.item,.more svg,.see svg{transition:none}}
 @media print{
   .page{background:#fff;color:#061b3d;overflow:visible}
-  .page:before,.page:after,.tools,.acts,.hero,.wait,.more,.all,.band{display:none!important}
+  .page:before,.page:after,.tools,.acts,.reqs,.hero,.wait,.more,.all,.band{display:none!important}
   .cover{padding:12px 0 14px}
   .cover h1{margin:8px 0 2px;font-size:30px;background:none;color:#061b3d;animation:none}
   .cover p{color:#56637a;font-size:12.5px;max-width:none}
@@ -165,7 +195,12 @@
   .name h3{font-size:13.5px;color:#061b3d}
   .price,.plans b{font-size:15.5px;color:#061b3d;text-shadow:none}
   .about,.plans li{font-size:11px;color:#56637a}
-  .plans{padding:4px 8px;background:#f3f7f4;box-shadow:none}
+  .plans,.pay{padding:4px 8px;background:#f3f7f4;box-shadow:none}
+  .pay h4{margin-bottom:3px;font-size:11px;color:#061b3d}
+  .part{padding:2px 6px;background:none;box-shadow:inset 0 0 0 1px #d5dfe8}
+  .part b,.people b{font-size:12.5px;color:#061b3d}
+  .part small,.people,.people small,.ways i{font-size:10.5px;color:#56637a}
+  .once{box-shadow:inset 0 0 0 1px #0a7a3a;color:#0a7a3a}
   .url{font-size:11.5px;color:#0a7a3a!important}
   .meta{min-height:0;margin-top:2px}
   .foot{margin-top:12px;padding:10px 14px;background:#fff;color:#56637a;box-shadow:none;border:1px solid #d5dfe8;font-size:11px}

@@ -616,7 +616,8 @@ test('B5 · el resumen del intento es corto, con código saneado y sin datos de 
 
 test('B7 · GET /precios: «desde» y paquetes del catálogo vivo, cacheable, sin ids; 503 si no hay catálogo', async () => {
   const cat = JSON.parse(JSON.stringify(catalog));
-  cat.services[0].plans.push({ id: 'p2', name: { es: 'Familiar', en: null }, priceCents: 400000, extraPartyPriceCents: 0, installmentOptions: [] });
+  // «Familiar» publica su forma de pago: /precios la entrega ya escrita (03-12-2026, la carta del equipo). Sin filas, sin campo.
+  cat.services[0].plans.push({ id: 'p2', name: { es: 'Familiar', en: null }, priceCents: 400000, extraPartyPriceCents: 0, installmentOptions: [], paymentOptions: [{ installmentOptionId: null, isDefault: true, frequency: 'monthly', totalCents: 400000, downpaymentCents: 100000, installmentCount: 4, installmentsAfterDownpayment: 3, perInstallmentCents: 100000, lastInstallmentCents: 100000 }] });
   cat.services.push({ id: 'zzz', slug: 'servicio-fuera-de-la-landing', name: { es: 'Otro', en: null }, plans: [{ id: 'z', name: { es: 'Z', en: null }, priceCents: 100, extraPartyPriceCents: 0, installmentOptions: [] }], eligibilityQuestions: [], partyRoles: [] });
   net.on('GET', '/catalog', { status: 200, body: cat });
   const response = await pricesRoute.GET(new NextRequest("https://landing.invalid/api/contratar/precios"));
@@ -625,7 +626,8 @@ test('B7 · GET /precios: «desde» y paquetes del catálogo vivo, cacheable, si
   const body = await response.json();
   assert.equal(body.ok, true);
   assert.equal(body.prices['visa-juvenil-premium'].fromCents, 350000);
-  assert.deepEqual(body.prices['visa-juvenil-premium'].plans, [{ name: { es: 'Premium', en: null }, priceCents: 350000 }, { name: { es: 'Familiar', en: null }, priceCents: 400000 }]);
+  assert.deepEqual(body.prices['visa-juvenil-premium'].plans, [{ name: { es: 'Premium', en: null }, priceCents: 350000 }, { name: { es: 'Familiar', en: null }, priceCents: 400000,
+    ways: [{ single: false, line: 'Cuota inicial $1,000, luego 3 pagos mensuales de $1,000', totalCents: 400000, downCents: 100000, after: 3, eachCents: 100000, lastCents: 100000, frequency: 'monthly' }] }]);
   assert.equal(body.prices.apelacion.fromCents, 70000);
   assert.equal(body.prices['servicio-fuera-de-la-landing'], undefined, 'solo servicios de la landing');
   assert.equal(JSON.stringify(body).includes('fbb0dc08'), false, 'sin ids internos');

@@ -8,7 +8,7 @@
 import { CONTRACT_SERVICES, CONTYGO_SERVICES, contractService } from "@/lib/contygo-catalog";
 import { contygoApi, type CallBudget } from "./client";
 import { isConfigFailure, partyRolesToAsk, questionKind } from "./checkout";
-import { normalizeCatalog } from "./payment-options";
+import { normalizeCatalog, planPayments, type PayWay, type PeoplePrice } from "./payment-options";
 import type { CatalogQuestion, CatalogService, I18nText } from "./types";
 
 export { partyRolesToAsk, questionKind, text, type QuestionKind } from "./checkout";
@@ -109,14 +109,18 @@ export function publicQuestion(question: CatalogQuestion) {
 
 /** Precio «desde» por servicio de la landing, de GET /catalog vivo (nunca de listas locales). Sin ids internos. */
 export function priceSummary(services: CatalogService[]) {
-  const prices: Record<string, { fromCents: number; plans: { name: I18nText; priceCents: number }[] }> = {};
+  const prices: Record<string, { fromCents: number; plans: { name: I18nText; priceCents: number; ways?: PayWay[]; people?: PeoplePrice[] }[] }> = {};
   for (const local of CONTYGO_SERVICES) {
     const remote = services.find(service => service.slug === local.slug);
     const plans = (remote?.plans ?? []).filter(plan => Number.isFinite(plan.priceCents) && plan.priceCents > 0);
     if (!plans.length) continue;
     prices[local.slug] = {
       fromCents: Math.min(...plans.map(plan => plan.priceCents)),
-      plans: plans.map(plan => ({ name: plan.name, priceCents: plan.priceCents })),
+      // Cómo se paga cada paquete (03-12-2026, la carta del equipo): las filas que contygo publica, ya escritas. Sin filas, sin campo.
+      plans: plans.map(plan => {
+        const { ways, people } = planPayments(plan, roleKey => remote?.partyRoles.find(role => role.roleKey === roleKey)?.label?.es ?? "");
+        return { name: plan.name, priceCents: plan.priceCents, ...(ways.length ? { ways } : {}), ...(people.length ? { people } : {}) };
+      }),
     };
   }
   return prices;

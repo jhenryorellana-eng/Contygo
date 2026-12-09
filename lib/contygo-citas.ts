@@ -16,21 +16,28 @@ export const isBookedWithHenry = (serviceId: string | null | undefined) => servi
 export const CITAS_PRODUCTION = "https://citas.contygo.app";
 
 /** The two hearings (lib/agent/hearing-intake.ts, links.usalatinoprime.com/asesoria): a preliminary one is the second;
- *  the merits one, where the whole case is presented, is the third. `code` is what Citas reads in `?servicio=`. */
+ *  the last one, where the whole case is presented, is the final hearing. The owner's names (08-12-2026): «en vez de
+ *  tercera audiencia cámbialo a: audiencia final (Audiencia Individual o de Méritos)». `code` is what Citas reads in
+ *  `?servicio=` and does not change with the name. `ordinal` is the tile beside the name (the final one has a flag). */
 export const HEARING_STAGES = [
   { code: "segunda", ordinal: "2.ª", name: "Segunda audiencia", nick: "la preliminar", work: "Repasas con Henry qué pasa ese día, ordenas tus preguntas y practicas con calma." },
-  { code: "tercera", ordinal: "3.ª", name: "Tercera audiencia", nick: "la de mérito", work: "Recorres tu historia de principio a fin y practicas las preguntas más difíciles." },
+  { code: "tercera", ordinal: null, name: "Audiencia final", nick: "Audiencia Individual o de Méritos", work: "Recorres tu historia de principio a fin y practicas las preguntas más difíciles." },
 ] as const;
 export type HearingStage = typeof HEARING_STAGES[number]["code"];
 const isStage = (value: unknown): value is HearingStage => HEARING_STAGES.some(stage => stage.code === value);
 
 export const HEARING_ASK = "¿Cuál es tu próxima audiencia?";
+/** The box the person sees first; tapping it unfolds the two hearings. The owner (08-12-2026): «en vez que salgan las 2
+ *  opciones, primero salga un cuadro que diga "audiencia de mérito"; el cliente le da click y se despliegan las 2 opciones». */
+export const HEARING_GROUP = "Audiencia de mérito";
+export const HEARING_GROUP_HINT = "Toca para ver las dos opciones";
+export const HEARING_GROUP_OPEN = "Elige la tuya";
 /** So nobody books the wrong one: the owner's own criterion (links.usalatinoprime.com/asesoria), nothing added. */
-export const HEARING_HELP = "Si tu próxima audiencia es preliminar, es la segunda. Si es la de mérito, donde se presenta tu caso completo, es la tercera.";
+export const HEARING_HELP = "Si tu próxima audiencia es preliminar, es la segunda. Si es tu audiencia individual o de méritos, donde se presenta tu caso completo, es la audiencia final.";
 /** The same sentence as the service's own guide (lib/agent/hearing-intake.ts; a test keeps them equal). */
 export const HEARING_LEGAL = "Henry es consultor de inmigración registrado en Utah, no abogado: la sesión es orientación personal y no incluye representación legal.";
 /** What the voice says when this is the person's service: one sentence, and the screen does the rest. */
-export const HEARING_VOICE_LINE = "La preparación de audiencia la reservas directo con Henry. Toca en la pantalla cuál es tu próxima audiencia, la segunda o la tercera, y eliges tu día y tu hora.";
+export const HEARING_VOICE_LINE = "La preparación de audiencia la reservas directo con Henry. Toca «Audiencia de mérito» en la pantalla, elige cuál es tu próxima audiencia, la segunda o la final, y escoges tu día y tu hora.";
 /** What the written assistant says in its place. */
 export const HEARING_CHAT_LINE = "Esa preparación la reservas directo con Henry, en su agenda.";
 

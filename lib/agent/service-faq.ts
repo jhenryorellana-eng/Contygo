@@ -74,9 +74,9 @@ export const SERVICE_FACTS: Readonly<Record<string, readonly string[]>> = {
   "preparacion-audiencia": [
     // lib/agent/hearing-intake.ts y docs/preparacion-de-audiencia.md.
     "Es una sesión individual de 45 minutos en español con Henry Orellana, consultor de inmigración registrado en Utah, no abogado: es orientación personal y no incluye representación legal.",
-    "La preparación para la segunda audiencia (la preliminar) repasa qué pasa ese día, ordena tus preguntas y practica cómo responder con calma. La de la tercera (la de mérito) recorre tu historia de principio a fin y practica las preguntas más difíciles.",
+    "La preparación para la segunda audiencia (la preliminar) repasa qué pasa ese día, ordena tus preguntas y practica cómo responder con calma. La de la audiencia final (la audiencia individual o de méritos) recorre tu historia de principio a fin y practica las preguntas más difíciles.",
     // 08-12-2026 (lib/contygo-citas.ts): ya no pasa por vídeos, preguntas ni contrato; se reserva en Citas con Henry.
     // (Sin palabras de dinero: este texto también lo lee el bot de dudas, que no habla de costos.)
-    "No se contrata en la página: la persona elige su audiencia (la segunda o la tercera) y reserva su día y su hora directo en la agenda de Henry, en Citas con Henry (citas.contygo.app).",
+    "No se contrata en la página: la persona elige su audiencia (la segunda o la audiencia final) y reserva su día y su hora directo en la agenda de Henry, en Citas con Henry (citas.contygo.app).",
   ],
 };

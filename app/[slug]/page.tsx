@@ -27,7 +27,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   // Only a service whose guide has a film promises a video; the rest open on the questions. Preparación de Audiencia has
   // no guide (08-12-2026): its link opens the two hearings, to book the session with Henry.
   const description = isBookedWithHenry(service.id)
-    ? `Elige tu próxima audiencia, la segunda o la tercera, y reserva tu sesión con Henry Orellana: tú escoges el día y la hora.`
+    ? `Elige tu próxima audiencia, la segunda o la audiencia final, y reserva tu sesión con Henry Orellana: tú escoges el día y la hora.`
     : getRebuildServiceFilm(service.id).src
     ? `Mira la guía en vídeo de ${service.name} y conoce su proceso paso a paso. Con el precio y tu contrato a la vista, decides cuándo empezar.`
     : `Conoce ${service.name} y su proceso paso a paso. Con el precio y tu contrato a la vista, decides cuándo empezar.`;

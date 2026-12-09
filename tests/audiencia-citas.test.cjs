@@ -134,13 +134,37 @@ test('la ruta, sin datos de Citas (404, caída, lenta, otra cosa): 200 con los e
   assert.equal(net.calls.length, 3);
 });
 
+test('lo primero es un solo cuadro, «Audiencia de mérito»: plegado, las dos audiencias no se ven ni reciben el foco', () => {
+  const Chooser = require('../components/contygo/audiencia/HearingChooser.tsx').default;
+  const markup = renderToStaticMarkup(React.createElement(Chooser, { medium: 'audiencia' }));
+  // El cuadro es un botón que dice si está abierto y qué despliega.
+  const box = /<button [^>]*aria-expanded="false"[^>]*aria-controls="([^"]+)"[^>]*data-hearing-group=""[^>]*>(.*?)<\/button>/s.exec(markup);
+  assert.ok(box, 'el cuadro');
+  assert.ok(box[2].includes(`<strong>${citas.HEARING_GROUP}</strong>`) && box[2].includes(citas.HEARING_GROUP_HINT));
+  assert.equal(citas.HEARING_GROUP, 'Audiencia de mérito');
+  assert.ok(!markup.includes('data-open'), 'empieza plegado');
+  // Lo que despliega: las dos audiencias, fuera de la vista y del teclado hasta que se toca.
+  const fold = new RegExp(`<div id="${box[1]}"[^>]*aria-hidden="true"`).exec(markup);
+  assert.ok(fold && fold.index > box.index, 'las opciones van debajo del cuadro');
+  const stages = [...markup.matchAll(/<a [^>]*data-stage="[^"]+"[^>]*>/g)].map(match => match[0]);
+  assert.equal(stages.length, 2);
+  for (const link of stages) assert.match(link, /tabindex="-1"/);
+  assert.ok(stages.every(link => markup.indexOf(link) > fold.index));
+  const source = read('components/contygo/audiencia/HearingChooser.tsx'), css = read('components/contygo/audiencia/HearingChooser.module.css');
+  assert.match(source, /aria-expanded=\{open\} aria-controls=\{fold\}[^>]*onClick=\{\(\) => setOpen\(value => !value\)\}/);
+  assert.match(source, /tabIndex=\{open \? undefined : -1\}/);
+  assert.match(css, /\.fold\{display:grid;grid-template-rows:0fr;visibility:hidden/);
+  assert.match(css, /\.chooser\[data-open\] \.fold\{grid-template-rows:1fr;visibility:visible/);
+});
+
 test('el selector, sin datos: las dos audiencias en su orden, cada tarjeta entera es el enlace, y ninguna cifra', () => {
   const Chooser = require('../components/contygo/audiencia/HearingChooser.tsx').default;
   const markup = renderToStaticMarkup(React.createElement(Chooser, { medium: 'audiencia' }));
   const links = [...markup.matchAll(/<a [^>]*href="([^"]+)"[^>]*data-stage="([^"]+)"/g)].map(match => [match[2], match[1].replace(/&amp;/g, '&')]);
   assert.deepEqual(links, [['segunda', citas.hearingBookingUrl('segunda')], ['tercera', citas.hearingBookingUrl('tercera')]]);
   assert.ok(!/target=/.test(markup), 'en la misma pestaña');
-  for (const text of ['Segunda audiencia', 'la preliminar', 'Tercera audiencia', 'la de mérito', 'Repasas con Henry qué pasa ese día, ordenas tus preguntas y practicas con calma.',
+  assert.ok(!/Tercera audiencia|la de mérito/.test(markup), 'el nombre de antes ya no sale');
+  for (const text of ['Segunda audiencia', 'la preliminar', 'Audiencia final', 'Audiencia Individual o de Méritos', 'Repasas con Henry qué pasa ese día, ordenas tus preguntas y practicas con calma.',
     'Recorres tu historia de principio a fin y practicas las preguntas más difíciles.', 'Elegir día y hora', 'Después eliges tu día y tu hora en la agenda de Henry y pagas por Zelle.', citas.HEARING_HELP, citas.HEARING_LEGAL]) assert.ok(markup.includes(text), text);
   // Sin el dato de Citas no hay precio, ni minutos, ni horario.
   assert.doesNotMatch(markup, /\$\s?\d|\d+ minutos|Próximo horario/);
@@ -162,14 +186,17 @@ test('lo que llega de la ruta al navegador se vuelve a leer: sin forma, sin dato
     { open: true, minutes: 45, zelle: true, nextSlot: slot, services: [{ ...links[0], priceCents: 15000 }, links[1]] });
 });
 
-test('los textos: el criterio del dueño (preliminar = segunda; de mérito = tercera) y el aviso legal de la guía, tal cual', () => {
+test('los textos: el criterio del dueño (preliminar = segunda; individual o de méritos = audiencia final) y el aviso legal de la guía, tal cual', () => {
   const hearing = require('../lib/agent/hearing-intake.ts');
   assert.equal(citas.HEARING_LEGAL, hearing.HEARING_LEGAL);
   assert.equal(citas.HEARING_ASK, '¿Cuál es tu próxima audiencia?');
-  assert.match(citas.HEARING_HELP, /^Si tu próxima audiencia es preliminar, es la segunda\. Si es la de mérito, donde se presenta tu caso completo, es la tercera\.$/);
-  assert.deepEqual(citas.HEARING_STAGES.map(stage => `${stage.ordinal} ${stage.name}, ${stage.nick}`), ['2.ª Segunda audiencia, la preliminar', '3.ª Tercera audiencia, la de mérito']);
+  assert.match(citas.HEARING_HELP, /^Si tu próxima audiencia es preliminar, es la segunda\. Si es tu audiencia individual o de méritos, donde se presenta tu caso completo, es la audiencia final\.$/);
+  // El nombre que pidió el dueño (08-12-2026): «audiencia final (Audiencia Individual o de Méritos)». El código del enlace no cambia.
+  assert.deepEqual(citas.HEARING_STAGES.map(stage => `${stage.code}: ${stage.name}, ${stage.nick}`), ['segunda: Segunda audiencia, la preliminar', 'tercera: Audiencia final, Audiencia Individual o de Méritos']);
+  assert.deepEqual(citas.HEARING_STAGES.map(stage => stage.ordinal), ['2.ª', null], 'la final no lleva número');
+  for (const line of [citas.HEARING_HELP, citas.HEARING_VOICE_LINE, ...citas.HEARING_STAGES.flatMap(stage => [stage.name, stage.nick])]) assert.doesNotMatch(line, /tercera/i, line);
   // Ni una cifra, ni una promesa, ni si alguien «califica».
-  for (const line of [citas.HEARING_ASK, citas.HEARING_HELP, citas.HEARING_LEGAL, citas.HEARING_VOICE_LINE, citas.HEARING_CHAT_LINE, ...citas.HEARING_STAGES.map(stage => stage.work)]) assert.doesNotMatch(line, /\$|\d{2,}|garantiz|califica|ganar/i, line);
+  for (const line of [citas.HEARING_ASK, citas.HEARING_GROUP, citas.HEARING_GROUP_HINT, citas.HEARING_GROUP_OPEN, citas.HEARING_HELP, citas.HEARING_LEGAL, citas.HEARING_VOICE_LINE, citas.HEARING_CHAT_LINE, ...citas.HEARING_STAGES.map(stage => stage.work)]) assert.doesNotMatch(line, /\$|\d{2,}|garantiz|califica|ganar/i, line);
 });
 
 test('todas las entradas del servicio en la página llevan al selector, no a la guía (vídeo, preguntas, contrato)', () => {
@@ -183,7 +210,7 @@ test('todas las entradas del servicio en la página llevan al selector, no a la 
   // El link directo abre la landing con ese servicio, y su vista previa ya no promete vídeo ni contrato.
   const page = require('../app/[slug]/page.tsx');
   const metadata = page.generateMetadata({ params: { slug: 'preparacion-de-audiencia' } });
-  assert.match(metadata.description, /^Elige tu próxima audiencia, la segunda o la tercera, y reserva tu sesión con Henry Orellana/);
+  assert.match(metadata.description, /^Elige tu próxima audiencia, la segunda o la audiencia final, y reserva tu sesión con Henry Orellana/);
   assert.doesNotMatch(metadata.description, /vídeo|contrato/);
   assert.match(read('next.config.mjs'), /"preparacion-de-audiencia": \["preparacion-audiencia", "preparacion-audiencias", "audiencia"\]/, 'los atajos siguen llevando a su link');
   // El cierre de la página conserva su tarjeta, con calendario en vez de «Guía en vídeo».

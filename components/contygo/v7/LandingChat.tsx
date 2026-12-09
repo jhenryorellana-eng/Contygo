@@ -455,7 +455,7 @@ export default function LandingChat({ hidden, raised, onService }: Props) {
       if (item.kind === "refine" && !item.picked) return { text: item.need.ask ?? "", turn: item.id };
       if (item.kind === "close") return { text: `${item.ok ? "Ya puedes crear tu contrato." : "Sigamos con una persona del equipo."} ${item.detail}`, turn: item.id };
       if (item.kind === "needs") return { text: "¿Vemos cuál es tu trámite? Tu contrato lo llenamos aquí mismo.", turn: item.id };
-      if (item.kind === "hearing") return { text: `${HEARING_ASK} Toca la tuya: la segunda, que es la preliminar, o la tercera, que es la de mérito.`, turn: item.id };
+      if (item.kind === "hearing") return { text: `${HEARING_ASK} Toca «Audiencia de mérito» y elige la tuya: la segunda, que es la preliminar, o la audiencia final, que es la individual o de méritos.`, turn: item.id };
     }
     return { text: `¿Qué trámite quieres resolver hoy? ${LANDING_GREETING}`, turn: 0 };
   })();

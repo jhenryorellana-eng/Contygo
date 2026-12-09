@@ -1,5 +1,6 @@
 /* El link de cada servicio (/visa-juvenil, /apelacion-bia, /llc-florida…): para los anuncios y para mandárselo
-   a un cliente. Abre la landing con la guía del servicio ya en pantalla —vídeo → conversación → contrato—.
+   a un cliente. Abre la landing con la guía del servicio ya en pantalla —vídeo → conversación → «vuelve a tu chat y escribe Listo»—;
+   el contrato es otro link (/contrato/<servicio>, 09-12-2026).
    /preparacion-de-audiencia (y /audiencia) abre las dos audiencias, para reservar con Henry (lib/contygo-citas.ts).
    Los servicios que tenían página en el embudo antiguo conservan su dirección (legacySlug); los alias de
    next.config.mjs, incluido el slug de contygo.app, redirigen aquí. Su og:image es la vista previa que muestra
@@ -29,8 +30,8 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   const description = isBookedWithHenry(service.id)
     ? `Elige tu próxima audiencia, la segunda o la audiencia final, y reserva tu sesión con Henry Orellana: tú escoges el día y la hora.`
     : getRebuildServiceFilm(service.id).src
-    ? `Mira la guía en vídeo de ${service.name} y conoce su proceso paso a paso. Con el precio y tu contrato a la vista, decides cuándo empezar.`
-    : `Conoce ${service.name} y su proceso paso a paso. Con el precio y tu contrato a la vista, decides cuándo empezar.`;
+    ? `Mira la guía en vídeo de ${service.name}, conoce su proceso paso a paso y responde las preguntas de tu caso.`
+    : `Conoce ${service.name}, su proceso paso a paso, y responde las preguntas de tu caso.`;
   const url = `/${params.slug}`;
   const image = { url: `/contygo/compartir/${service.id}.jpg`, width: 1200, height: 630, alt: service.name };
   return {

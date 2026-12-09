@@ -4,6 +4,8 @@
    verificationId, el cuerpo exacto de la 1.ª llamada y, al final, el
    token del contrato). sessionStorage, NUNCA localStorage: dura lo
    que la pestaña y se borra al terminar.
+   · La única excepción (09-12-2026): la evaluación de un servicio se
+     recuerda en el aparato, para su link de contrato (ver abajo).
    · Las Idempotency-Key de cada intento viven solo en memoria.
    · La signingUrl no se guarda nunca: vive en memoria, para el botón.
    Sin dependencias del servidor: lo usan la ficha y la página de «gracias».
@@ -83,6 +85,50 @@ export function readJourney<Session>(serviceId: string): SavedJourney<Session> |
 }
 export function saveJourney<Session>(journey: Omit<SavedJourney<Session>, "v" | "savedAt">) { write(JOURNEY_KEY, { v: 1, savedAt: Date.now(), ...journey }); }
 export const clearJourney = () => remove(JOURNEY_KEY);
+
+/* ---- La evaluación de un servicio, recordada en ESTE aparato (09-12-2026) ----
+   El dueño, al separar el link del vídeo (evaluación) del link del contrato: «que pueda guardar la información del
+   cliente, para cuando se le envíe el link de contrato el bot tenga toda esa información y solo pase al proceso del
+   contrato; así no está teniendo que llenar 2 informaciones».
+   · La guía la deja aquí mientras la persona responde: sus respuestas, su nombre y su contacto (sin la conversación).
+   · El link de contrato suele abrirse otro día y en otra pestaña: por eso vive en localStorage y no en sessionStorage
+     como la ficha (que sigue donde estaba). Nada sale del aparato: no hay servidor que la guarde.
+   · Treinta días, una por servicio. Se borra al firmar y con «Empezar de nuevo». Las respuestas guardadas se vuelven
+     a comprobar con el servidor al usarlas (las fechas cambian lo que la plataforma decide).
+   · Safari en iPhone puede borrarla antes (tras unos siete días sin volver al sitio), y otro navegador u otro
+     teléfono no la tienen: ahí el asistente hace las preguntas otra vez. */
+const EVALUATION_KEY = "contygo.evaluacion";
+const EVALUATION_MAX_AGE_MS = 30 * 24 * 60 * 60_000;
+export type RememberedEvaluation<Session = unknown> = { at: number; session: Session };
+type EvaluationBook = { v: 1; services: Record<string, RememberedEvaluation> };
+function shelf(): Storage | null {
+  try { return typeof window === "undefined" ? null : window.localStorage; } catch { return null; }
+}
+function evaluations(): EvaluationBook {
+  try {
+    const book = JSON.parse(shelf()?.getItem(EVALUATION_KEY) ?? "null") as EvaluationBook | null;
+    if (!book || book.v !== 1 || !book.services || typeof book.services !== "object" || Array.isArray(book.services)) return { v: 1, services: {} };
+    const now = Date.now();
+    return { v: 1, services: Object.fromEntries(Object.entries(book.services).filter(([, kept]) => kept && typeof kept.at === "number" && now - kept.at < EVALUATION_MAX_AGE_MS && kept.session && typeof kept.session === "object")) };
+  } catch { return { v: 1, services: {} }; }
+}
+function shelve(book: EvaluationBook) {
+  try { if (Object.keys(book.services).length) shelf()?.setItem(EVALUATION_KEY, JSON.stringify(book)); else shelf()?.removeItem(EVALUATION_KEY); } catch { /* modo privado: no se recuerda */ }
+}
+/** Lo que esta persona ya respondió de ESTE servicio en este aparato, si es reciente; si no, null. */
+export function readEvaluation<Session>(serviceId: string): RememberedEvaluation<Session> | null {
+  return (evaluations().services[serviceId] as RememberedEvaluation<Session> | undefined) ?? null;
+}
+export function rememberEvaluation<Session>(serviceId: string, session: Session) {
+  const book = evaluations();
+  shelve({ v: 1, services: { ...book.services, [serviceId]: { at: Date.now(), session } } });
+}
+/** Sin servicio: todas (otra persona usa este aparato). */
+export function forgetEvaluation(serviceId?: string) {
+  if (!serviceId) { shelve({ v: 1, services: {} }); return; }
+  const { [serviceId]: _gone, ...rest } = evaluations().services;
+  shelve({ v: 1, services: rest });
+}
 
 export const readContract = () => read<SavedContract>(CONTRACT_KEY);
 export const saveContract = (contract: SavedContract) => write(CONTRACT_KEY, contract);

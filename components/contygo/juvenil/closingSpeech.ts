@@ -35,32 +35,57 @@ const ownVariant = (serviceId:string, priority?:{status:string;previo:boolean;ne
   :priority.status==="unknown"?"unknown":priority.near?"near":"far";
 /** Lotería de Visas (26-10-2026): no hay contrato que revisar; el botón abre los dos caminos (gratis o con ContyGo). */
 export const LOTTERY_CLOSING_ACTION="Elegir cómo inscribirme";
-export const closingAction=(serviceId:string,variant:ClosingVariant=null)=>serviceId==="evaluacion-asilo"?"Conocer mi evaluación"
-  :serviceId==="loteria-dv-2027"?LOTTERY_CLOSING_ACTION
-  :variant==="asilo-asesor"||variant==="asilo-apelacion"||variant==="asesor"||variant==="apelacion-asesor"?"Hablar con un asesor":variant==="audiencia-henry"||variant==="audiencia-pronto"||variant==="audiencia-revisar"?"Hablar con Henry":"Revisar mi contrato";
+/** 09-12-2026 · Links separados, y los dos flujos del dueño. El vídeo con su evaluación es un link y el contrato otro; el
+ *  link de vídeo lo envía un asesor por su chat o el bot de las redes sociales, y cuando la persona termina vuelve a ESE
+ *  chat, donde le dan el link de contrato («en la sección final de los vídeos debe decirle a los usuarios que deberían
+ *  volver a responder a los asesores o al bot, dependiendo el flujo que haya tomado»; «al final ya no debe salir el tema
+ *  del contrato»). Por eso el cierre ya no invita a revisar ni a crear el contrato, ni lleva a otro chat: dice que la
+ *  evaluación terminó, que sus respuestas quedaron guardadas, y que vuelva al chat donde recibió el enlace y escriba
+ *  «Listo» (la misma palabra en los dos flujos: al bot le sirve de señal y al asesor de aviso). El link de contrato
+ *  reconoce sus respuestas en el mismo teléfono. Donde el caso pide una persona, el botón sigue siendo «Hablar con un
+ *  asesor» / «Hablar con Henry». */
+/** The same word as CHAT_WORD of lib/contygo-api/messages.ts (a test holds the two together): this file is loaded alone,
+ *  with nothing but React, by the voice tests. */
+export const CHAT_WORD="Listo";
+const ADVISOR_VARIANTS:readonly ClosingVariant[]=["asilo-asesor","asilo-apelacion","asesor","apelacion-asesor"],HENRY_VARIANTS:readonly ClosingVariant[]=["audiencia-henry","audiencia-pronto","audiencia-revisar"];
+/** The closing sends the person back to their chat (no button to press): every case that can go on by itself. */
+export const closingToChat=(serviceId:string,variant:ClosingVariant=null)=>serviceId!=="loteria-dv-2027"&&!ADVISOR_VARIANTS.includes(variant)&&!HENRY_VARIANTS.includes(variant);
+/** The button's words, where the closing still has one; back to the chat, what the screen asks for. */
+export const closingAction=(serviceId:string,variant:ClosingVariant=null)=>serviceId==="loteria-dv-2027"?LOTTERY_CLOSING_ACTION
+  :ADVISOR_VARIANTS.includes(variant)?"Hablar con un asesor":HENRY_VARIANTS.includes(variant)?"Hablar con Henry":`Escribe ${CHAT_WORD} en tu chat`;
+/** The headline, in its two breaths (the second one in green). */
+export const closingTitle=(serviceId:string,variant:ClosingVariant=null)=>closingToChat(serviceId,variant)?["Ya terminaste","tu evaluación."] as const:["Tu próximo paso merece","claridad y compañía."] as const;
+/** What sends the person back, said the same way after every case's own first line. */
+const BACK_TO_CHAT=["Ahora vuelve al chat","donde recibiste este enlace",`y escribe ${CHAT_WORD}.`,"Ahí te enviamos tu siguiente paso.","Tu historia sigue. ContyGo."];
+/** The voice reaches these words and the screen lights the word to write. */
+export const CHAT_CUE=`y escribe ${CHAT_WORD}`;
 const CLOSING_LINES:Record<Exclude<ClosingVariant,null>,string[]>={
-  current:["Tu fecha ya está vigente:","revisa tu contrato","y presentemos juntos","el ajuste del menor.","Tu historia sigue. ContyGo."],
-  near:["Tu fecha está muy cerca:","asegura hoy tu lugar","con el contrato previo","y llega listo a tu fecha.","Tu historia sigue. ContyGo."],
-  far:["Tu fecha aún está por llegar,","pero tu lugar puede quedar asegurado hoy","con el contrato previo","y sus garantías.","Tu historia sigue. ContyGo."],
-  unknown:["Busca tu fecha en el I-797","y, mientras tanto,","asegura tu lugar","con el contrato previo.","Tu historia sigue. ContyGo."],
-  "asilo-tiempo":["Todavía tienes tiempo:","revisa tu contrato","y reforcemos juntos","tu caso de asilo.","Tu historia sigue. ContyGo."],
-  "asilo-sinfecha":["Todavía tienes tiempo:","un asesor prepara tu contrato contigo","por WhatsApp","y empezamos a reforzar tu caso.","Tu historia sigue. ContyGo."],
-  "asilo-pronto":["Tu próxima audiencia es en pocos días:","un asesor prepara tu contrato contigo","por WhatsApp","para empezar cuanto antes.","Tu historia sigue. ContyGo."],
+  current:["Tu fecha ya está vigente.",...BACK_TO_CHAT],
+  near:["Tu fecha está muy cerca.",...BACK_TO_CHAT],
+  far:["Tu fecha aún está por llegar, pero puedes prepararte desde hoy.",...BACK_TO_CHAT],
+  unknown:["Busca tu fecha en el I-797 y tenla a la mano.",...BACK_TO_CHAT],
+  "asilo-tiempo":["Todavía tienes tiempo para reforzar tu caso.",...BACK_TO_CHAT],
+  "asilo-sinfecha":["Todavía tienes tiempo para reforzar tu caso.",...BACK_TO_CHAT],
+  "asilo-pronto":["Tu próxima audiencia es en pocos días: no lo dejes para después.",...BACK_TO_CHAT],
   "asilo-asesor":["Tu fecha está muy cerca:","un asesor revisa tu caso contigo","por WhatsApp","y te dice cómo seguir.","Tu historia sigue. ContyGo."],
   "asilo-apelacion":["Tu audiencia final está muy cerca:","un asesor revisa tu caso contigo","y, si el juez niega tu asilo,","te acompañamos en la apelación.","Tu historia sigue. ContyGo."],
-  "audiencia-segunda":["Tu segunda audiencia se prepara mejor acompañado:","revisa tu contrato","y prepárala con Henry,","a tu ritmo y en español.","Tu historia sigue. ContyGo."],
-  "audiencia-tercera":["Tu audiencia de mérito merece un plan claro:","revisa tu contrato","y recorre tu historia con Henry","antes de ese día.","Tu historia sigue. ContyGo."],
+  "audiencia-segunda":["Tu segunda audiencia se prepara mejor acompañado.",...BACK_TO_CHAT],
+  "audiencia-tercera":["Tu audiencia de mérito merece un plan claro.",...BACK_TO_CHAT],
   "audiencia-henry":["Cuando tengas tu audiencia,","Henry te ayuda a prepararla.","Mientras tanto,","escríbele por WhatsApp.","Tu historia sigue. ContyGo."],
   "audiencia-pronto":["Tu audiencia es en pocos días:","Henry te ayuda a prepararla","por WhatsApp,","cuanto antes.","Tu historia sigue. ContyGo."],
   "audiencia-revisar":["Antes de reservar,","Henry revisa tu caso contigo","por WhatsApp","y te dice cómo seguir.","Tu historia sigue. ContyGo."],
-  asesor:["Por lo que nos contaste,","un asesor revisa tu caso contigo","por WhatsApp","antes de contratar.","Tu historia sigue. ContyGo."],
+  asesor:["Por lo que nos contaste,","un asesor revisa tu caso contigo","por WhatsApp","antes de seguir.","Tu historia sigue. ContyGo."],
   "apelacion-asesor":["Por la fecha de la decisión,","un asesor revisa tu plazo contigo","por WhatsApp,","hoy mismo.","Tu historia sigue. ContyGo."],
 };
-export const closingLines=(serviceId:string,variant:ClosingVariant=null)=>
+/** `saved`: the evaluation is really kept on this device (the guide reads it back after writing it). Only then does the
+ *  closing say so: a browser that keeps nothing (some private modes) must not hear a promise the contract link can't keep. */
+export const closingLines=(serviceId:string,variant:ClosingVariant=null,saved=false)=>
   variant?CLOSING_LINES[variant]
   :serviceId==="loteria-dv-2027"?["Hoy la inscripción está en pausa.","Si abre, hazla tú mismo, gratis,","o deja que ContyGo","la haga por ti.","Tu historia sigue. ContyGo."]
-  :[serviceId==="evaluacion-asilo"?"Conoce tu evaluación,":"Revisa tu contrato,","conoce nuestro compromiso","y, cuando estés listo,","avancemos juntos.","Tu historia sigue. ContyGo."];
-export const closingScript = (name:string,serviceId="visa-juvenil",variant:ClosingVariant=null) => `${name ? `${name}, tu` : "Tu"} próximo paso merece claridad y compañía. ${closingLines(serviceId,variant).join(" ")} Toca ${closingAction(serviceId,variant)} y descubre cómo vamos a acompañarte. Tu siguiente paso empieza aquí.`;
+  :[saved?"Tus respuestas quedaron guardadas.":"Gracias por responder.",...BACK_TO_CHAT];
+export const closingScript = (name:string,serviceId="visa-juvenil",variant:ClosingVariant=null,saved=false) => closingToChat(serviceId,variant)
+  ?`${name ? `${name}, ya` : "Ya"} terminaste tu evaluación. ${closingLines(serviceId,variant,saved).join(" ")}`
+  :`${name ? `${name}, tu` : "Tu"} próximo paso merece claridad y compañía. ${closingLines(serviceId,variant).join(" ")} Toca ${closingAction(serviceId,variant)} y descubre cómo vamos a acompañarte. Tu siguiente paso empieza aquí.`;
 export type ClosingVoice = ReturnType<typeof useVisaVoice>;
 
 /** Keep the owner's cache alive between the name step, video and closing. */

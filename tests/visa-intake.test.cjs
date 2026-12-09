@@ -181,23 +181,30 @@ test('el modelo no puede bloquear una respuesta canónica válida', async () => 
   assert.equal(data.message,intake.INTAKE_FOLLOWUPS.birthDate);
 });
 
-test('Live protege origen y límites; las preguntas preparadas usan 3.8 y Laomedeia sin consultar al proveedor',async()=>{
+test('Live protege origen y límites; ya nada viene grabado: toda frase la dice el modelo de la llamada, con su voz',async()=>{
   const options={speech:true};
   assert.equal((await liveSpeechRoute.POST(request({text:'Hola'},{...options,headers:{origin:'https://evil.invalid'}}))).status,403);
   assert.equal((await liveSpeechRoute.POST(request({text:'Hola'},{...options,headers:{'content-type':'text/plain'}}))).status,415);
   assert.equal((await liveSpeechRoute.POST(request({}, {...options,raw:' '.repeat(12*1024+1)}))).status,413);
   assert.equal((await liveSpeechRoute.POST(request({text:'x'.repeat(2001)},options))).status,400);
-  const before=providerCalls.length;
-  const prepared=await liveSpeechRoute.POST(request({text:intake.INTAKE_FOLLOWUPS.birthDate},options));
-  assert.equal(prepared.status,200);assert.equal(prepared.headers.get('x-voice-model'),'gemini-3.8-live');
-  assert.equal(prepared.headers.get('x-voice-name'),'Laomedeia');assert.equal(prepared.headers.get('x-voice-prepared'),'1');
-  assert.equal(prepared.headers.get('cache-control'),'no-store');assert.equal(providerCalls.length,before);
-  const wav=Buffer.from(await prepared.arrayBuffer());assert.equal(wav.toString('ascii',0,4),'RIFF');assert.equal(wav.readUInt32LE(40),wav.length-44);
-  // The voice guide (name and phone, contract steps) is recorded too: it sounds from disk, without the provider.
+  // A line of the interview and one of the voice guide: both were files on disk until 03-12-2026.
   const { GUIDE_LINES, guideText } = require('../lib/agent/guide-scripts.ts');
-  const guide=await liveSpeechRoute.POST(request({text:guideText(GUIDE_LINES.revealContact)},options));
-  assert.equal(guide.status,200);assert.equal(guide.headers.get('x-voice-prepared'),'1');assert.equal(guide.headers.get('content-type'),'audio/wav');
-  assert.equal(providerCalls.length,before);
+  const { LIVE_CALL_MODEL, LIVE_CALL_VOICE } = require('../lib/agent/live-voice.ts');
+  assert.equal(fs.existsSync(path.join(process.cwd(),'public/contygo/audio/live')),false,'no quedan locuciones grabadas');
+  const connects=[];const genAI=server.getGenAI;
+  server.getGenAI=()=>({live:{connect:async args=>{connects.push(args);return{close(){},sendClientContent(){}};}}});
+  try{
+    for(const text of [intake.INTAKE_FOLLOWUPS.birthDate,guideText(GUIDE_LINES.revealContact)]){
+      const spoken=await liveSpeechRoute.POST(request({text},options));
+      assert.equal(spoken.status,200);assert.match(spoken.headers.get('content-type'),/application\/x-ndjson/);
+      assert.equal(spoken.headers.get('x-voice-model'),LIVE_CALL_MODEL);assert.equal(spoken.headers.get('x-voice-name'),LIVE_CALL_VOICE);
+      assert.equal(spoken.headers.get('x-voice-prepared'),null);assert.equal(spoken.headers.get('cache-control'),'no-store');
+      await spoken.body.cancel();
+    }
+  }finally{server.getGenAI=genAI;}
+  assert.equal(connects.length,2);
+  assert.equal(connects[0].model,'gemini-4-live');
+  assert.equal(connects[0].config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,LIVE_CALL_VOICE);
 });
 
 test('audio inline se limita y normaliza sin aceptar URLs ni instrucciones MIME', async () => {

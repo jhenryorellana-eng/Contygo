@@ -8,10 +8,14 @@
    of the site (useServicePrices): while they load or if they fail, no price is shown, never an old one.
    03-12-2026, the owner: each price says how it is paid — «Pago único», or the parts drawn (the first payment and the
    ones that follow, as the platform publishes them) — and each service has «Copiar requisitos»: what the client needs
-   for the contract and what is uploaded, to paste in the client's chat (lib/contygo-requisitos.ts). */
+   for the contract and what is uploaded, to paste in the client's chat (lib/contygo-requisitos.ts).
+   09-12-2026, the owner: each service has TWO links — «1 link donde nuestros trabajadores tengan la opción de poder copiar
+   directamente… y el otro link donde ya los lleve directamente a la sección del contrato según el servicio». The row
+   shows them as two numbered doors, each with its own three actions: 1 the guide (video and evaluation), 2 the contract. */
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { CLUB_SEEN_ON, LINK_SECTIONS, SESSION_SET_ON, amount, linkLine, linkMessage, lower, money, paidAtOnce, payLine, waysLine, type LinkItem, type LinkPlan } from "@/lib/contygo-links";
+import { CLUB_SEEN_ON, LINKS_FLOW, LINK_SECTIONS, SESSION_SET_ON, amount, linkLine, linkMessage, lower, money, paidAtOnce, payLine, waysLine, type LinkItem, type LinkPlan } from "@/lib/contygo-links";
+import { CHAT_WORD } from "@/lib/contygo-api/messages";
 import { requirementSections, requirementsText } from "@/lib/contygo-requisitos";
 import { formatMoney, type PayWay } from "@/lib/contygo-api/payment-options";
 import { useServicePrices, type PriceMap } from "@/lib/contygo-api/prices-client";
@@ -99,6 +103,12 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
   const [listed, setListed] = useState(false);
   const plans = plansOf(item, prices);
   const text = () => linkMessage(item, plans);
+  /* The two links of a catalogue service, each with what it is for; a product with one link keeps the single row. */
+  const doors = item.contractUrl ? [
+    { key: "guide" as const, title: "Video y evaluación", hint: `Se envía primero. Al final le pide al cliente volver al chat y escribir «${CHAT_WORD}».`, url: item.url },
+    { key: "contract" as const, title: "Contrato directo", hint: `Se envía cuando escribe «${CHAT_WORD}». En el mismo teléfono, el asistente ya tiene su evaluación y lo acompaña hasta la firma.`, url: item.contractUrl },
+  ] : null;
+  const address = (url: string) => url.split("/").map((part, index) => index ? <span key={index}>/<wbr />{part}</span> : part);
   const details = Boolean(item.who || item.includes?.length);
   const once = paidAtOnce(plans), parts = plans?.length === 1 && !once && plans[0].ways?.length ? plans[0] : null;
   const requirements = item.requirements, pay = payLine(plans, requirements?.payNote);
@@ -126,8 +136,8 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
           </ul>
         )}
         {parts && <Pay plan={parts} />}
-        <div className={s.meta}>
-          <a className={s.url} href={`https://${item.url}`} target="_blank" rel="noopener noreferrer">{item.url.split("/").map((part, index) => index ? <span key={index}>/<wbr />{part}</span> : part)}</a>
+        <div className={s.meta} data-alone={doors ? "" : undefined}>
+          {!doors && <a className={s.url} href={`https://${item.url}`} target="_blank" rel="noopener noreferrer">{address(item.url)}</a>}
           {details && (
             <button type="button" className={s.more} aria-expanded={open} onClick={() => setOpen(value => !value)}>
               {open ? "Ocultar" : "Qué incluye"}{Icon.more}
@@ -142,11 +152,24 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
           </div>
         )}
       </div>
-      <div className={s.acts}>
+      {doors ? <div className={s.doors}>
+        {doors.map((door, index) => {
+          const message = () => linkMessage(item, plans, door.key);
+          return <section className={s.door} key={door.key} data-contract={door.key === "contract" || undefined} aria-label={`${door.title} de ${item.name}`}>
+            <header><b aria-hidden="true">{index + 1}</b><span><strong>{door.title}</strong><small>{door.hint}</small></span></header>
+            <a className={s.url} href={`https://${door.url}`} target="_blank" rel="noopener noreferrer">{address(door.url)}</a>
+            <div className={s.acts}>
+              <Copy kind={door.key === "contract" ? "main" : undefined} text={message} label="Copiar mensaje" icon={Icon.copy} />
+              <a className={`${s.act} ${s.wa}`} href={`https://wa.me/?text=${encodeURIComponent(message())}`} target="_blank" rel="noopener noreferrer">{Icon.whatsapp}<span>WhatsApp</span></a>
+              <Copy text={() => `https://${door.url}`} label="Link" icon={Icon.link} />
+            </div>
+          </section>;
+        })}
+      </div> : <div className={s.acts}>
         <Copy kind="main" text={text} label="Copiar mensaje" icon={Icon.copy} />
         <a className={`${s.act} ${s.wa}`} href={`https://wa.me/?text=${encodeURIComponent(text())}`} target="_blank" rel="noopener noreferrer">{Icon.whatsapp}<span>WhatsApp</span></a>
         <Copy text={() => `https://${item.url}`} label="Link" icon={Icon.link} />
-      </div>
+      </div>}
       {requirements && (
         <div className={s.reqs}>
           <Copy text={() => requirementsText(requirements, pay)} label="Copiar requisitos" icon={Icon.list} />
@@ -200,7 +223,7 @@ export default function LinksMenu() {
     items: section.items.filter(item => !q || plain(`${item.name} ${item.about} ${section.title} ${item.url}`).includes(q)),
   })).filter(section => section.items.length), [q]);
 
-  const everything = () => "ContyGo - Carta de servicios\n\n" + LINK_SECTIONS.map(section => section.title.toUpperCase() + "\n" + section.items.map(item => linkLine(item, plansOf(item, prices))).join("\n")).join("\n\n");
+  const everything = () => "ContyGo - Carta de servicios\n\n" + LINKS_FLOW + "\n\n" + LINK_SECTIONS.map(section => section.title.toUpperCase() + "\n" + section.items.map(item => linkLine(item, plansOf(item, prices))).join("\n")).join("\n\n");
 
   return (
     <div className={s.page}>
@@ -209,7 +232,7 @@ export default function LinksMenu() {
           <Image className={s.logo} src="/contygo/brand/logo-dark.png" alt="ContyGo" width={170} height={40} priority />
           <Brain3D className={s.hero} />
           <h1>Carta de servicios</h1>
-          <p>El precio, cómo se paga, los requisitos y el link de cada servicio, listos para enviar al cliente.</p>
+          <p>El precio, cómo se paga, los requisitos y los dos links de cada servicio, listos para enviar al cliente.</p>
           <span className={s.seen}>{Icon.seen}Precios al día</span>
         </div>
       </header>
@@ -234,6 +257,15 @@ export default function LinksMenu() {
             <i>Preguntar</i>
           </button>
           <p className={s.rule}>Precios en dólares. Son los <b>honorarios de ContyGo</b>: las tasas del gobierno se pagan aparte.</p>
+          {/* 09-12-2026 · How the two links of a service are used, the same in the two flows: an advisor's chat, or the bot's. */}
+          <section className={s.flow} aria-label="Cómo se usan los dos links de un servicio">
+            <h2>Así se usan los dos links <small>con un asesor o con el bot</small></h2>
+            <ol>
+              <li><b>1</b><span>Envía <strong>Video y evaluación</strong>.</span></li>
+              <li><b>2</b><span>El cliente termina, vuelve al chat y escribe <strong>«{CHAT_WORD}»</strong>.</span></li>
+              <li><b>3</b><span>Envía <strong>Contrato directo</strong>: en el mismo teléfono, el asistente ya tiene su evaluación.</span></li>
+            </ol>
+          </section>
           {!prices && late && <p className={s.wait} role="status"><b>Los precios no cargaron.</b>Revisa tu internet y recarga la página. Los links sí funcionan.</p>}
 
           {sections.map(section => (
@@ -252,7 +284,9 @@ export default function LinksMenu() {
               <li>Los precios de los servicios se leen de la plataforma cada vez que abres esta página: <b>siempre son los de hoy</b>.</li>
               <li>Con cada precio va cómo se paga: «Pago único», o la cuota inicial y los pagos que siguen. También salen de la plataforma.</li>
               <li>El precio del Club es el que mostraba su página el {CLUB_SEEN_ON}; el de la asesoría con Henry lo indicó Henry el {SESSION_SET_ON}.</li>
-              <li>«Copiar mensaje» copia el nombre, el precio, cómo se paga y el link; «WhatsApp» abre el mismo mensaje para elegir el chat.</li>
+              <li>Cada servicio tiene <b>dos links</b>, y se usan igual con un asesor o con el bot. <b>1 · Video y evaluación</b> se envía primero: el cliente ve el video y responde las preguntas de su caso; al final, la página le pide volver al chat y escribir <b>«{CHAT_WORD}»</b>. <b>2 · Contrato directo</b> se envía cuando escribe «{CHAT_WORD}» (o de una vez, si ya decidió y no necesita el video).</li>
+              <li>El link de contrato reconoce al cliente si lo abre <b>en el mismo teléfono y desde la misma app</b> donde hizo su evaluación: lo saluda y pasa directo al contrato, sin preguntarle lo mismo. En otro teléfono o navegador le hace solo las preguntas que el contrato necesita.</li>
+              <li>«Copiar mensaje» copia el nombre, el precio, cómo se paga y ese link; «WhatsApp» abre el mismo mensaje para elegir el chat; «Link» copia solo el link. «Copiar toda la carta» copia todos los servicios con sus dos links y cómo se usan: sirve para dárselo al bot.</li>
               <li>«Copiar requisitos» copia lo que el cliente necesita para su contrato y lo que sube a la plataforma, con el pago de hoy. Una lista marcada «Borrador» todavía no la confirmó Henry.</li>
               <li>El asistente responde con lo que ContyGo tiene escrito de cada servicio; en la fila de un servicio, responde sobre ese servicio. Si no tiene un dato, lo dice: confírmalo antes de responder.</li>
               <li>Henry Orellana es consultor de inmigración registrado en Utah. <b>No es abogado</b> y no da asesoría legal.</li>

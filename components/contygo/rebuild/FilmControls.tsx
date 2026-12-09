@@ -6,20 +6,21 @@
 import { useEffect, useState, type RefObject } from "react";
 import s from "./FilmControls.module.css";
 
-type Props = { video: RefObject<HTMLVideoElement | null>; onSkip: () => void; skipLabel?: string; notice?: string };
+/** end: the film ends for the person at this second (a second film without its recorded invitation); the clock counts to it. */
+type Props = { video: RefObject<HTMLVideoElement | null>; onSkip: () => void; skipLabel?: string; notice?: string; end?: number };
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-export default function FilmControls({ video, onSkip, skipLabel = "Ya lo entendí, seguir", notice }: Props) {
+export default function FilmControls({ video, onSkip, skipLabel = "Ya lo entendí, seguir", notice, end }: Props) {
   const [time, setTime] = useState({ current: 0, duration: 0 });
   useEffect(() => {
     const element = video.current;
     if (!element) return;
-    const sync = () => setTime({ current: element.currentTime, duration: Number.isFinite(element.duration) ? element.duration : 0 });
+    const sync = () => { const whole = Number.isFinite(element.duration) ? element.duration : 0; setTime({ current: element.currentTime, duration: end && whole ? Math.min(end, whole) : whole }); };
     sync();
     for (const name of ["timeupdate", "durationchange", "loadedmetadata", "seeked"]) element.addEventListener(name, sync);
     return () => { for (const name of ["timeupdate", "durationchange", "loadedmetadata", "seeked"]) element.removeEventListener(name, sync); };
-  }, [video]);
+  }, [video, end]);
   function fullscreen() {
     const element = video.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     if (!element) return;

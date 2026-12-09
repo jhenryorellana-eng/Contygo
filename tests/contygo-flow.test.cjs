@@ -52,22 +52,76 @@ const destinations = {
   'loteria-dv-2027': 'loteria-visas-dv-2027',
 };
 
-test('los servicios usan el cierre aprobado, su nombre, vídeo y destino propio',()=>{
+// 09-12-2026 · Links separados, los dos flujos del dueño (un asesor en su chat, o el bot de las redes sociales): «al final
+// ya no debe salir el tema del contrato» y «debe decirle a los usuarios que deberían volver a responder a los asesores o
+// al bot». El cierre aprobado se queda (el avión, el nombre, el vídeo); cambia lo que pide: volver al chat y escribir «Listo».
+test('los servicios usan el cierre aprobado, su nombre y su vídeo; al final piden volver al chat, sin hablar del contrato',()=>{
+  const words=markup=>markup.replace(/<style[\s\S]*?<\/style>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   for(const service of CONTYGO_SERVICES){
     const film=getRebuildPlatformFilm(service.id);
     const markup=renderToStaticMarkup(React.createElement(SharedClosing,{autoPlay:true,service,film,displayName:'Ana'}));
     assert(markup.includes(`data-service-id="${service.id}"`),service.id);
-    assert(markup.includes(`href="https://contygo.app/servicios/${destinations[service.id]}"`),service.id);
-    assert(markup.includes('Ana, tu próximo paso merece claridad y compañía.'),service.id);
     assert(markup.includes(`src="${film.src}"`),service.id);
     assert(fs.existsSync(path.join(root,'public',film.src)),service.id);
-    assert(markup.includes(closingAction(service.id)),service.id);
     assert(!markup.includes('PRUEBA DEL CIERRE'),service.id);
     assert(!markup.includes('Probar solo la transición'),service.id);
     const script=closingScript('Ana',service.id);
-    assert.equal(script.match(/Toca /g)?.length,1,service.id);
-    if(service.id==='evaluacion-asilo')assert(!script.includes('contrato'),'Evaluación conserva su propio alcance');
+    if(service.id==='loteria-dv-2027'){
+      // La Lotería (oculta) conserva su cierre: no tiene evaluación ni contrato, y su botón abre sus dos caminos.
+      assert(markup.includes(`href="https://contygo.app/servicios/${destinations[service.id]}"`),service.id);
+      assert(markup.includes('Ana, tu próximo paso merece claridad y compañía.'),service.id);
+      assert(markup.includes(closingAction(service.id)),service.id);
+      assert.equal(script.match(/Toca /g)?.length,1,service.id);
+      continue;
+    }
+    assert(markup.includes('Ana, ya terminaste tu evaluación.'),service.id);
+    assert(markup.includes('Vuelve a tu chat y escribe'),service.id);
+    assert(markup.includes('<strong>Listo</strong>'),service.id);
+    assert(words(markup).includes('¿No tienes un chat con nosotros? Escríbenos por WhatsApp'),service.id);
+    // Ni el contrato ni la ficha de la plataforma: el único enlace es el WhatsApp del equipo, para quien entró sin chat.
+    assert.doesNotMatch(words(markup),/contrato/i,service.id);
+    assert(!markup.includes('contygo.app/servicios/'),service.id);
+    assert.deepEqual([...markup.matchAll(/href="([^"]+)"/g)].map(match=>match[1].split('?')[0].replace(/\d+$/,'')),['https://wa.me/'],service.id);
+    assert.match(markup,/href="https:\/\/wa\.me\/\d+\?text=Listo\.%20Ya%20vi%20el%20video/,service.id);
+    // La voz dice lo mismo: terminó, vuelva al chat donde recibió el enlace y escriba «Listo». Nada que tocar.
+    assert.match(script,/^Ana, ya terminaste tu evaluación\. .*Ahora vuelve al chat donde recibiste este enlace y escribe Listo\. Ahí te enviamos tu siguiente paso\./,service.id);
+    assert.doesNotMatch(script,/Toca |contrato/i,service.id);
+    // «Quedaron guardadas» solo se dice cuando el navegador las guardó de verdad.
+    assert.match(closingScript('Ana',service.id,null,true),/^Ana, ya terminaste tu evaluación\. Tus respuestas quedaron guardadas\. Ahora vuelve/,service.id);
+    assert.doesNotMatch(script,/guardadas/,service.id);
   }
+});
+
+test('el cierre con una persona: solo donde el caso lo pide, y con su botón',()=>{
+  const closing=require('../components/contygo/juvenil/closingSpeech.ts');
+  for(const variant of ['asesor','apelacion-asesor','asilo-asesor','asilo-apelacion']){
+    assert.equal(closing.closingToChat('apelacion',variant),false,variant);
+    assert.equal(closing.closingAction('apelacion',variant),'Hablar con un asesor',variant);
+    assert.match(closing.closingScript('Ana','apelacion',variant),/Toca Hablar con un asesor/,variant);
+  }
+  for(const variant of ['audiencia-henry','audiencia-pronto','audiencia-revisar'])assert.equal(closing.closingAction('preparacion-audiencia',variant),'Hablar con Henry',variant);
+  for(const variant of [null,'current','near','far','unknown','asilo-tiempo','asilo-sinfecha','asilo-pronto','audiencia-segunda','audiencia-tercera']){
+    assert.equal(closing.closingToChat('i-485',variant),true,String(variant));
+    assert.deepEqual(closing.closingTitle('i-485',variant),['Ya terminaste','tu evaluación.'],String(variant));
+    assert.doesNotMatch(closing.closingLines('i-485',variant,true).join(' '),/contrato/i,String(variant));
+    assert.ok(closing.closingLines('i-485',variant).join(' ').includes(closing.CHAT_CUE),'la voz llega a «y escribe Listo» y la pantalla enciende la palabra');
+  }
+});
+
+// Los segundos vídeos terminan con una escena grabada: «Ahora elige cómo seguir: crea tu contrato tú mismo… o pide ayuda a
+// uno de nuestros asesores». No se volvieron a montar: la guía los termina justo antes de esa escena.
+test('cada segundo vídeo termina antes de su escena grabada del contrato',()=>{
+  const media=require('../lib/contygo-rebuild-media.ts');
+  const {TECH_PLATFORM_FILMS}=require('../lib/contygo-video2.ts');
+  for(const service of CONTYGO_SERVICES.filter(entry=>entry.id!=='loteria-dv-2027')){
+    const end=media.PLATFORM_FILM_ENDS[service.id],tech=TECH_PLATFORM_FILMS[service.id];
+    assert.ok(tech,service.id);
+    assert.ok(end>30&&end<tech.duration-4,`${service.id}: ${end} de ${tech.duration}`);
+    const film=getRebuildPlatformFilm(service.id);
+    assert.deepEqual([film.src,film.endAt,film.duration],[tech.src,end,end],service.id);
+  }
+  assert.equal(media.PLATFORM_FILM_ENDS['loteria-dv-2027'],undefined,'la Lotería conserva su final');
+  assert.equal(getRebuildPlatformFilm('loteria-dv-2027').endAt,undefined);
 });
 
 test('el segundo vídeo no sustituye los vídeos introductorios aprobados',()=>{

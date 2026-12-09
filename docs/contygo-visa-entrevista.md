@@ -34,7 +34,9 @@ Las notas siguientes conservan la procedencia de las iteraciones anteriores; la 
 - Referencias observadas: [Pinterest / azul](https://www.pinterest.com/pin/844493676125232/), [Pinterest / cristal](https://www.pinterest.com/pin/246994360809226530/), [Pinterest / composición centrada](https://www.pinterest.com/pin/248472104438799573/), [Fluid Gradient](https://codepen.io/sabosugi/full/gbMzzLp) y [Fluid Glass](https://chiuhans111.github.io/fluidglass/). Se reutilizaron como inspiración, sin copiar su código ni sus medios.
 - Los cuatro MP4 aportados se inspeccionaron mediante muestras temporizadas en `output/contygo-liquid/references`: logo estable sobre masas cambiantes, iluminación de borde, ambiente azul/verde y refracción de cápsula. El texto y logo conservan su forma.
 
-## Voz Live y respuesta de botones — revisión vigente
+## Voz Live y respuesta de botones — revisión anterior
+
+> Sustituida el 03-12-2026 por «La llamada en vivo» (al final): el modelo, la voz y las locuciones grabadas de esta sección ya no existen. Lo que dice de la validación de las respuestas sigue vigente.
 
 `lib/agent/visa-live-config.ts` fija `gemini-3.8-live` y la voz `Laomedeia`, en reemplazo de Aoede. La dirección vigente pide una anfitriona expresiva, carismática y enérgica, con presencia a volumen conversacional, contrastes de entonación y humor cómplice. El saludo incluye «Esto no es un examen; vamos paso a paso»; las preguntas sobre abandono mantienen sensibilidad y respeto. La lectura sigue siendo literal. `/api/agent/visa-live-speech` transmite todos los fragmentos PCM16 mono de 24 kHz mediante NDJSON; la clave permanece en el servidor. El reproductor agenda fragmentos consecutivos con el reloj de Web Audio, sin esperar el archivo completo. El SDK se excluye del empaquetado de servidor de Next 14 para evitar el error real `bufferUtil.mask is not a function`.
 
@@ -93,3 +95,86 @@ Reutiliza el cliente y la clave Gemini del proyecto. Variables opcionales: `GEMI
 - Navegador: autoplay inicial, transición, texto durante voz real, respuestas por botones y fecha escrita, búsqueda de estado, pregunta condicional de testigos, bloqueo y posterior desbloqueo, vídeo 2 reproduciéndose, conservación al volver.
 - HTTP real: Gemini interpreta texto libre y audio sintético, TTS devuelve WAV y un recorrido con respuestas negativas finaliza correctamente.
 - Revisión visual en móvil y escritorio. Sin prueba de grabación con el micrófono físico del usuario; su ciclo de permisos y cancelación se comprobó con simulaciones del navegador.
+
+## La llamada en vivo — 03-12-2026 (vigente)
+
+El dueño pidió una conversación de verdad, sin nada pregrabado, con una voz de mujer cálida y de habla latina, y que el asistente llene el contrato mientras entrevista.
+
+**Qué cambió para la persona.** Habla y el asistente responde al momento; puede interrumpirlo. Al terminar las preguntas y las dudas, el asistente le pide sus datos (nombre, teléfono, correo y dirección) y la hoja «Tu contrato» se llena en pantalla. La pantalla siguiente y la ficha del contrato se abren con esos datos; la ficha va directa a lo que falte.
+
+**Cómo está hecho.**
+
+- El modelo `gemini-4-live` (Live API de Gemini, voz a voz) es la voz y el oído. El navegador se conecta con una ficha de un solo uso (`POST /api/agent/live-call`) que lleva dentro el modelo, la voz, las reglas y las herramientas (`lib/agent/live-call.ts`); la clave nunca sale del servidor y el navegador no puede cambiar nada de eso.
+- El cerebro sigue siendo el servidor. Las preguntas, su orden y la elegibilidad son las de `/api/agent/service-intake`. El modelo entrega cada respuesta ya interpretada (una fecha `AAAA-MM-DD`, un código de estado) con la herramienta `guardar_respuesta`; el navegador la manda con `live: true` y el servidor la valida con las reglas de siempre, sin consultar a otro modelo. Lo que no valida se pide otra vez.
+- Las dudas las responde el modelo con el mismo conocimiento y las mismas reglas que antes (`lib/agent/doubts.ts`): no habla de dinero, no da asesoría legal y no dice si la persona califica. Los cierres y los avisos del servidor los dice palabra por palabra.
+- Los datos del contrato llegan con `anotar_datos` y se validan con las reglas de la ficha (`lib/agent/live-call-config.ts`). Se quedan en el navegador, como el nombre y el teléfono de antes.
+- En pantalla: `components/contygo/juvenil/useLiveCall.ts` (micrófono en PCM de 16 kHz, voz en 24 kHz, interrupciones) y `VisaJuvenilExperience.tsx`. Las respuestas que se tocan en pantalla siguen funcionando durante la llamada.
+
+**Sin nada pregrabado.** Se borraron las 34 locuciones de `public/contygo/audio/live/`, las muletillas («A ver…») y el precalentado de frases durante el vídeo. Las frases fijas que quedan fuera de la llamada (la guía por voz de la ficha del contrato) se dicen en el momento, con el mismo modelo y la misma voz (`lib/agent/visa-live-config.ts`).
+
+**La voz.** `lib/agent/live-voice.ts` lista cuatro voces del catálogo del modelo (mujer, español latinoamericano nativo). La primera es la de la casa; `GEMINI_CALL_VOICE` la cambia sin tocar el código. En la página local, un selector «Voz (solo en local)» deja probarlas hablando.
+
+**Si la línea no abre o se corta** (sin micrófono, sin crédito, red caída, `LIVE_CALL=0`), la conversación sigue como antes, por turnos o por escrito, desde la misma pregunta.
+
+**Comprobado el 03-12-2026.** En Chromium, con un micrófono de prueba que dice las respuestas en voz alta: la llamada entera de Permiso de Trabajo (preguntas, una duda sobre el precio, los datos y la pantalla siguiente llena). El asistente empieza a hablar entre 1 y 2 segundos después de que la persona termina. `tests/llamada-en-vivo.test.cjs` cubre la ficha, la validación sin modelo y los datos.
+
+**Sin comprobar.** Un teléfono real (Safari en iPhone, Chrome en Android): el eco del altavoz, el volumen con el micrófono abierto y el aviso de permiso. Cómo suena cada voz: nadie la ha escuchado todavía.
+
+### Para personas adultas — 03-12-2026 (misma tarde)
+
+El dueño aprobó los cambios pensando en quien llama («teniendo en cuenta que son personas adultas»):
+
+- **Dice que es una asistente virtual** en sus primeras palabras (el saludo del servidor, con «virtual» puesto en la página: `startLive`), y lo confirma si le preguntan.
+- **Habla despacio y espera más.** La regla está en las instrucciones; la pausa que da por terminada una respuesta pasó de 700 a 1100 ms.
+- **Silencio.** Con nadie hablando durante `LIVE_CALL_SILENCE_S` (60 s) la línea se cierra sola; un micrófono puesto en pausa a propósito no cuenta. La pantalla conserva la pregunta, dice «Pausé la llamada porque no te escuché» y «Hablar» abre la línea otra vez en el mismo punto.
+- **El vigilante.** La voz va del modelo a la persona sin pasar por el servidor, así que no se puede revisar antes de que suene. La página lee su transcripción según llega (`liveSlip`, `lib/agent/live-call-config.ts`) y, si dice si la persona califica, promete un resultado o da una cifra de dinero que el servidor no le dio, la corta al momento (`cut` en `useLiveCall`): se calla, lo cortado no queda escrito y se le ordena corregirse en una frase. Tres cortes en una llamada y la conversación sigue por escrito. Una frase que solo dice lo que no puede hacer («no puedo decirte si calificas») no es un desliz.
+
+Comprobado con llamadas de prueba (`vigilante.cjs`, en «Contygo plataforma /llamada-en-vivo»): el saludo, el corte (forzado con `window.__contygoCorte`, solo en local), el cierre a los 60 s y la reapertura. Falta, antes de publicar: pasarle una batería de preguntas tramposas reales.
+
+**Muestra de diseño (solo en local, no se sube):** `/prueba/contrato-voz` enseña tres diseños del contrato que se llena hablando («La hoja», «La asistente», «Una pregunta»), con una conversación de ejemplo. El dueño elige; lo elegido se conecta a la llamada y a la ficha de siempre sin reescribir su lógica, y la muestra se borra (`app/prueba`, `components/contygo/prueba`, `public/contygo/prueba-voz`).
+
+### El diseño 2 y la voz elegida — 03-12-2026 (noche)
+
+El dueño probó la muestra y eligió: «me gusta la 2» («La asistente») y, de seis voces oídas con el ánimo nuevo, «la mexicana animada» (`es-419-training-8`, la primera de `LIVE_CALL_VOICES`). La primera voz («Cálida (Perú)», grave y suave, con la regla «calidez antes que energía») le sonó «muy seca, muerta»: las reglas piden ahora una voz alegre, con ánimo, que sonría al hablar e inspire confianza (`liveCallInstruction`, y la del narrador en `visa-live-config.ts`). La opción `enableAffectiveDialog` de la API no la acepta `gemini-4-live` (cierra con 1007): no se usa.
+
+En la pantalla de la llamada (`VisaJuvenilExperience`), en vivo o por turnos:
+- **La asistente tiene cara.** Las escenas de plastilina de «Haz tu contrato tú mismo» (`public/contygo/v8/viaje`) están donde estaba el anillo: llama (`tocas`), pregunta (`respondes`), anota (`llena`); la luz de detrás se mueve con quien habla.
+- **Una frase a la vez**, en grande (`lastSentence`); la conversación entera sigue en «Ver conversación».
+- **Los datos:** una tarjeta con el dato en curso —lo que se va oyendo y luego el dato escrito, con su check, que se queda un momento— y una línea de cuatro puntos (`contactGroups`). Sustituye a la hoja durante la llamada.
+- **El correo se confirma mirándolo.** `anotar_datos` lo trae, la pantalla lo enseña en grande («¿Está bien tu correo?») y la llamada sigue cuando la persona dice que sí (la asistente llama otra vez con `correo_confirmado`) o toca «Sí, está bien»; «Corregir» lo borra y lo pide de nuevo.
+- **«Repetir»** en lugar de «Silenciar» durante la llamada: repite lo último, más despacio.
+- Lo que una herramienta devuelve en `di` es siempre una frase para decir: con «Pregunta: …» la asistente leía la palabra «pregunta».
+
+Comprobado con dos llamadas de prueba enteras (`llamada.cjs`; el correo confirmado de voz y con el toque) y sin micrófono (`sinmicro.cjs`). Falta de este diseño: los tres últimos toques (aceptar, código, firmar) en la ficha del contrato, y «Hablar» en el chat de la esquina.
+
+### La voz en el asistente de la página principal — 03-12-2026 (madrugada del 04)
+
+El dueño probó la llamada de la guía y dijo: «hay muchos errores en la voz, demora en responder, no me gusta al primer tacto; se escucha un ruido como si absorbiera aire… yo quería que este sistema esté en nuestro bot de la pantalla principal, donde se hace el contrato», y «que el rediseño tenga la coherencia de entender el servicio que quiera el cliente y llevarlo al contrato».
+
+**La voz, corregida** (`useLiveCall`, `lib/agent/live-call.ts`):
+- *El ruido de aire.* La misma voz, grabada sin micrófono, no lo tiene (medido). Venía del micrófono abierto con cancelación de eco: una Mac o un iPhone ponen entonces todo su sonido en «modo llamada». El micrófono se pide ahora sin cancelación de eco.
+- *Los errores.* Con parlantes, la asistente se oía a sí misma y se cortaba. Ahora habla una a la vez: mientras ella suena viaja silencio; el instante siguiente se guarda por si la persona ya empezó a responder (un «sí» dicho al momento no se pierde). Para callarla está «Interrumpir». Comprobado con el eco del parlante devuelto al micrófono (`eco.cjs`).
+- *La demora.* La pausa que da el turno vuelve de 1100 a 600 ms, el modelo piensa en su nivel más ligero (`thinkingLevel: MINIMAL`; `thinkingBudget` no lo acepta) y ya no se le pide hablar despacio. Medido: ~1 s para encontrar el trámite o responder una duda, ~1,7–1,9 s cuando guarda una respuesta (antes 2,2–2,6 s).
+
+**En el asistente de la portada** (`components/contygo/v7/ChatCall.tsx`, dentro de `LandingChat`): la barra bajo la cabecera dice «Cuéntame tu caso con tu voz · Hablar» (y el micrófono de la caja de texto hace lo mismo). Un solo hilo, que los tres pasos de arriba van marcando:
+1. *Tu trámite.* La persona cuenta su caso; la asistente lo busca en el catálogo (`{ portada: true }` en `/api/agent/live-call`: una ficha con todos los servicios visibles, sin precios) y llama a `elegir_servicio`, o enseña dos o tres con `mostrar_servicios`.
+2. *Tus preguntas.* Las mismas de siempre (`/api/agent/service-intake`, con `live`), dichas o tocadas.
+3. *Tu contrato.* Dudas, los datos (el correo confirmado mirándolo) y el contrato abierto ahí mismo, en «Revisa y confirma», con los tres últimos toques. Si las respuestas mandan el caso a una persona, termina como el chat escrito.
+«Seguir por escrito» (o un micrófono negado, o la línea caída) deja la conversación escrita en la misma pregunta. De dinero la voz no habla: los precios están en las tarjetas y en el contrato.
+
+Comprobado con conversaciones de prueba enteras (`asistente.cjs`). Sin comprobar: un celular real y el oído del dueño sobre la voz ya corregida.
+
+### El asistente de la portada vende y cierra el contrato en la misma conversación — 04-12-2026
+
+El dueño, tras probar la primera versión: «apenas se abre debe de aparecer 2 opciones, hacerlo por escrito o acompañado con un asistente»; «debe ser capaz de mostrar los servicios en imágenes… a la misma vez que está hablando»; «este bot necesita aprender a vender el producto: presentarlo, venderlo y luego buscar el contrato»; «que el contrato también tenga a Live 4… actualmente llega a ese punto y se traba» (la llamada se cortaba al abrirse la ficha, el panel cambiaba y la ficha se quedaba en «Personas», que nadie había preguntado); «que el bot termine con todo el proceso en esa misma interacción».
+
+- **Al abrir** (`LandingChat`): «¿Cómo quieres hacerlo?» — *Con la asistente* (hablar) o *Por escrito* (el chat de siempre). Lo que la página pide al abrirlo (un trámite, una pregunta) va por escrito.
+- **Vende** (`ChatCall`, `liveChatInstruction`): al empezar se ven los trámites más pedidos con su imagen; cuando sabe cuál es el de la persona llama a `presentar_servicio` y la pantalla lo muestra —imagen, qué incluye, **precio de hoy y cómo se paga**— mientras ella lo presenta en dos o tres frases y pregunta si revisan el caso. De dinero dice solo la cifra que trae un resultado (el vigilante compara las cifras; `liveSlip`).
+- **El contrato, dentro de la llamada**: después de los datos pide **las personas del expediente** (`anotar_persona`: los roles obligatorios del servicio, «¿hay otro menor?») y, si hay más de una forma de tomarlo, **el plan** (`elegir_plan`, con sus cifras). La ficha de siempre (`ContractCheckout`, prop `call`) se abre AHÍ MISMO, ya llena, en «Revisa y confirma»; la asistente sigue: la persona marca la casilla (eso no lo hace ella), el código se envía solo, la persona lo dice en voz alta (`confirmar_codigo`) y queda en «Firmar». Lo que cambia en la ficha es quién habla y quién aprieta: sus comprobaciones, sus claves, su código y su firma son los mismos. Los contratos hechos así viajan con `utm_via=asistente-voz`.
+- **Pensado para un celular (390 × 664)**: con algo que mirar, la asistente queda pequeña al lado de su frase; el botón de la tarjeta del servicio y los de la ficha quedan siempre a la vista; mientras la persona va por su código la línea espera 3 minutos; la llamada dura hasta 13.
+
+Comprobado con conversaciones de prueba enteras (`asistente.cjs permiso` y `visa`: de «Hola» a «contrato listo» en 3–4 minutos, con el eco del parlante), el camino escrito (`escrito.cjs`), 392 pruebas y la compilación. Sin comprobar: el oído del dueño, un celular real y el enlace de firma real (el simulador no lo devuelve).
+
+### El carrusel sigue la voz — 04-12-2026
+
+El dueño: «que apenas entre al tema del asistente y muestre los servicios, la AI pueda moverlo y mostrarle todo el carrusel de productos, así de interactivo». Los trámites (`LANDING_NEEDS`, con su imagen) van en un carrusel y **lo mueve la asistente al hablar**: la página lee lo que va diciendo y la tarjeta del trámite que acaba de nombrar pasa al centro y se enciende (`spokenCard`; las palabras de cada tarjeta, `CARD_WORDS` en `ChatCall`). El saludo nombra los tres más pedidos (`liveChatHello`) y el carrusel los va mostrando; si la persona pregunta qué servicios hay, `recorrer_servicios` los recorre todos, uno por uno, y durante ese recorrido el carrusel solo avanza. Mientras dice una lista larga, en pantalla queda solo su último tramo (`lastSentence`), para que el carrusel no se vaya de la vista. La persona también puede deslizarlo y tocar una tarjeta. Comprobado con `carrusel.cjs`.

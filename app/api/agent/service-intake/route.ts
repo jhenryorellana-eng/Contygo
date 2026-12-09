@@ -143,6 +143,10 @@ async function handle(req: NextRequest, voiced: boolean) {
   // «Ya conozco mi caso» (25-10-2026): the call is still an interview and then the doubts, but only with the questions
   // that evaluate the case (contygo's and the service's own interview), none of the script's.
   const quick = body.quick === true;
+  // The live call (03-12-2026, lib/agent/live-call-config.ts): the voice model already understood the answer and sends it
+  // in the question's own format. It is validated here as always, and no other model is asked: what does not validate is
+  // asked again.
+  const live = body.live === true;
 
   const hearing = local.id === HEARING_SERVICE;
   // Lotería de Visas (26-10-2026): its own questions, with or without contygo's catalog (its paid path comes later).
@@ -301,7 +305,7 @@ async function handle(req: NextRequest, voiced: boolean) {
   const typed = typeof body.answer === "string" ? body.answer.trim() : body.answer;
   // A clear written answer in the person's own words («En Perú», «sí, vive aquí») is read here, with no Gemini (28-10-2026).
   const readTyped = (text: string) => { const value = readTypedAnswer(question, text); return value === null ? null : normalize(question, value); };
-  const canonical = audio || (question.kind === "text" && agentEnabled) ? null : normalize(question, typed) ?? (typeof typed === "string" ? readTyped(typed) : null);
+  const canonical = audio || (question.kind === "text" && agentEnabled && !live) ? null : normalize(question, typed) ?? (typeof typed === "string" ? readTyped(typed) : null);
   if (canonical !== null) {
     const next = settle({ ...answers, [question.id]: canonical });
     return respond(await complete(announce(turn(questionsFor(next), next), answers), question));
@@ -312,7 +316,7 @@ async function handle(req: NextRequest, voiced: boolean) {
     const next = settle({ ...answers, [question.id]: SKIPPED });
     return complete(turn(questionsFor(next), next, { source, ack: LET_GO }), question);
   };
-  if (!agentEnabled) return respond(letGo ? await skip("guided") : turn(questions, answers, { retry: true }));
+  if (!agentEnabled || live) return respond(letGo ? await skip("guided") : turn(questions, answers, { retry: true }));
   try {
     const today = new Date().toISOString().slice(0, 10);
     const response = await getGenAI().models.generateContent({

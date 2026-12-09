@@ -54,6 +54,11 @@
 /* It opens out of the button, as if the node unfolded. */
 .chat[data-open] .panel{visibility:visible;clip-path:circle(150% at calc(100% - 35px) calc(100% + 49px));transition:clip-path .75s cubic-bezier(.2,.8,.2,1),visibility 0s}
 .backdrop{display:none}
+/* Without the corner button (the one-screen landing opens it from its own): the sheet sits on the corner itself. */
+@media(min-width:761px){
+  .chat[data-bare] .panel{bottom:0;height:min(720px,calc(100dvh - 40px));clip-path:circle(0 at 100% 100%)}
+  .chat[data-bare][data-open] .panel{clip-path:circle(150% at 100% 100%)}
+}
 
 .head{flex:none;padding:14px 12px 12px 16px;background:var(--bg,#fff);border-bottom:1px solid var(--line,#061b3d1a)}
 .identity{display:flex;align-items:center;gap:12px}
@@ -374,3 +379,149 @@ button.voiceNote{cursor:pointer}
   .launcher,.node,.ring,.welcomeArt,.bot,.user,.reply,.services,.advisor,.case,.caseArt,.teaser,.typing i,.launcher[data-calling] .launcherText small:after,.teaser span:after{animation:none!important}
   .panel,.chat[data-open] .panel{transition:opacity .2s,visibility 0s}
 }
+
+/* ---------- The first thing the chat shows (03-12-2026): two ways to do it — with the assistant, or in writing ----------
+   Made for a phone: two large cards with their picture, each one a whole target for the thumb. */
+.choice{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:16px 14px 12px;background:var(--bg,#fff)}
+.choice .ask{margin:0;font:800 clamp(25px,7vw,30px)/1.05 var(--font-contygo-heading),sans-serif;letter-spacing:-.035em}
+.choice .greeting{margin:0 0 4px;font-size:15.5px;line-height:1.4;color:var(--muted,#4f5d73)}
+.way{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:4px 12px;width:100%;padding:10px 12px 12px 8px;border:0;border-radius:22px;background:var(--sheet,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line-strong,#061b3d33),0 18px 28px -24px #061b3d99;-webkit-tap-highlight-color:transparent;transition:box-shadow .2s,translate .2s}
+.way[data-main]{background:var(--navy);color:#fff;box-shadow:0 0 0 2px var(--green),0 0 0 7px #25d36626,0 22px 34px -22px #061b3d}
+.way:active{translate:0 1px}
+.wayArt{grid-row:1/3;display:grid;place-items:center;width:92px;height:92px}
+.wayArt img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 10px #0000002e)}
+.wayText{display:grid;gap:3px;align-self:end}
+.wayText strong{font:800 20px/1.1 var(--font-contygo-heading),sans-serif;letter-spacing:-.02em}
+.wayText small{font-size:14px;line-height:1.35;opacity:.82}
+.way>b{justify-self:start;align-self:start;display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-top:4px;padding:0 14px;border-radius:999px;background:#061b3d14;font:800 14.5px/1 var(--font-contygo-heading),sans-serif}
+.way>b svg{width:17px;height:17px}
+.way[data-main]>b{background:var(--green);color:var(--navy)}
+:global([data-contygo-theme=dark]) .way:not([data-main])>b{background:#ffffff1f}
+.choice .ask{max-width:none}
+.choice .greeting{max-width:none}
+.choice .resume{margin:2px 0 0}
+.choice .person{margin-top:auto;align-self:center}
+
+/* While the assistant talks, the header is shorter: on a phone every line of height is for what she shows. */
+.panel[data-voice] .head{padding:10px 12px 8px 16px}
+.panel[data-voice] .rail{margin-top:10px}
+.panel[data-voice] .legal{padding-top:0;padding-bottom:6px}
+
+/* ---------- Inmersivo: la pantalla entera, un paso a la vez (/empieza, 04-12-2026) ----------
+   El dueño: «más sencillo, que el usuario sienta y comprenda qué debe hacer sin equivocarse… más inmersivo».
+   Arriba, sobre navy, la asistente: su escena, lo que dice (grande) y qué hacer ahora (una línea). Abajo, sobre papel,
+   solo las respuestas de este paso: lo anterior no queda en pantalla. Se abre desde el botón de la página (--door-x/y).
+   Solo cambia lo que se ve; la conversación, sus preguntas y el contrato son los mismos. */
+.headLabel,.guide,.again{display:none}
+.chat.chat[data-immersive]{right:0;bottom:0}
+.chat[data-immersive] .backdrop{display:none}
+.chat.chat[data-immersive] .panel,.chat.chat[data-immersive][data-open] .panel{position:fixed;inset:0;width:auto;height:auto;border-radius:0;box-shadow:none;transform:none;background:radial-gradient(110% 44% at 100% 0,#1a4c9a8c 0,#0000 62%),#020f38}
+.chat.chat[data-immersive] .panel[data-voice]{background:#020f38}
+.chat.chat[data-immersive] .panel{clip-path:circle(0 at var(--door-x,50%) var(--door-y,82%));transition:clip-path .45s cubic-bezier(.7,0,.3,1),visibility 0s .45s}
+.chat.chat[data-immersive][data-open] .panel{clip-path:circle(150vmax at var(--door-x,50%) var(--door-y,82%));transition:clip-path .75s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.chat[data-immersive] .panel>*{align-self:center;width:100%;max-width:640px}
+.chat[data-immersive] .panel[data-desk]>*{max-width:1040px}
+/* Above: who is talking, where you are, and the way out, in words */
+.chat.chat[data-immersive] .head{padding:max(12px,env(safe-area-inset-top)) 14px 10px 16px;border-bottom:0;background:none}
+.chat[data-immersive] .title strong{color:#fff}
+.chat[data-immersive] .title small{color:#b7c4d6}
+.chat[data-immersive] .headButton[title]{display:none}
+.chat[data-immersive] .headButton{display:inline-flex;align-items:center;gap:7px;width:auto;height:40px;padding:0 14px 0 11px;border-radius:999px;color:#fff!important;font-size:14px;font-weight:750;box-shadow:inset 0 0 0 1.5px #ffffff4d}
+.chat[data-immersive] .headLabel{display:inline}
+.chat[data-immersive] .voicePill{display:none}
+.chat.chat[data-immersive] .rail{margin-top:13px}
+.chat[data-immersive] .rail:before{background:linear-gradient(90deg,#ffffff52 55%,transparent 0) 0 0/8px 2px repeat-x}
+.chat[data-immersive] .rail li{font-size:12.5px;color:#9fb0c8}
+.chat[data-immersive] .rail li:is([data-state=current],[data-state=done]){color:#fff}
+.chat[data-immersive] .rail li[data-state=next] i{background:#0a2350;box-shadow:inset 0 0 0 2px #ffffff52}
+.chat[data-immersive] .rail li[data-state=current] i{background:#0a2350}
+/* The assistant: her scene, her words, and what to do now */
+.chat[data-immersive] .guide{flex:none;display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:0 12px;padding:4px 18px 14px;color:#fff}
+.guideArt{position:relative;display:block;width:84px;height:84px}
+.guideArt:before{content:"";position:absolute;inset:4%;border-radius:50%;background:radial-gradient(#25d36666,#25d36600 68%)}
+.guideArt img{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 12px #0009);animation:rise .5s var(--unfold,ease) both}
+.guideWords{min-width:0}
+.guideWords small{display:block;margin-bottom:4px;font:800 13px/1.2 var(--font-contygo-heading),sans-serif;color:var(--green)}
+.guideWords p{font:800 clamp(20px,5.7vw,25px)/1.17 var(--font-contygo-heading),sans-serif;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere;animation:rise .4s var(--unfold,ease) both}
+.guide[data-long] .guideWords p{max-height:26dvh;overflow-y:auto;font:650 15.5px/1.45 var(--font-contygo-body),sans-serif;letter-spacing:0;text-wrap:pretty}
+.guideWords .typing{animation:none}
+.guideWords .typing i{width:9px;height:9px;background:#fff}
+.guideTodo{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin-top:11px!important;padding:9px 13px;border-radius:14px;background:#25d36626;color:#d2f9e0;font-size:14.5px;font-weight:750;line-height:1.3;animation:rise .4s .12s var(--unfold,ease) both}
+.guideTodo svg{width:18px!important;height:18px!important;color:var(--green);animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{translate:0 3px}}
+/* Below: the paper, with only this step on it */
+.chat[data-immersive] :is(.body,.choice){border-radius:26px 26px 0 0;background:var(--bg,#fff)}
+.chat[data-immersive] .body{overflow:hidden}
+.chat.chat[data-immersive] .choice{padding:18px 14px 12px}
+.chat[data-immersive] .choice>:is(.ask,.greeting),.chat[data-immersive] .welcome>:is(.ask,.greeting),.chat[data-immersive] .welcomeArt{display:none}
+.chat[data-immersive] .welcome{padding:18px 16px 10px}
+.chat[data-immersive] .list:has(.track) .welcome{display:none}
+.chat.chat[data-immersive] .track{gap:12px;margin-top:0;padding:18px 16px 22px;border-top:0}
+.chat[data-immersive] .track:before,.chat[data-immersive] .bot:before,.chat[data-immersive] .milestone:before{display:none}
+/* Only this turn: what came before the person's last answer leaves the screen, and so do the bubbles (the guide says it) */
+.chat[data-immersive] .track>:has(~ .user),.chat[data-immersive] .track>.user,.chat[data-immersive] .bot>p,.chat[data-immersive] .stepLabel,.chat[data-immersive] .track>.bot:not(:has(>div)){display:none}
+.chat[data-immersive] .panel[data-desk] .track>:not(.contract){display:none}
+.chat.chat[data-immersive] :is(.contract,.hearing){margin:0 -4px}
+/* The contract's own line of progress sits on the paper, under the navy */
+.chat[data-immersive] .deskTop{border-bottom:0;border-radius:26px 26px 0 0;padding:12px 12px 4px}
+.chat[data-immersive] .panel[data-desk] .body{border-radius:0}
+/* «Ya puedes crear tu contrato»: the guide says it; the card keeps the service, one line and the button, in sight */
+.chat[data-immersive] .case :is(.caseArt,.caseTitle,.checklist){display:none}
+.chat[data-immersive] .case{padding-top:16px}
+.chat[data-immersive] .bot .options{margin-top:0}
+.chat[data-immersive] .reply{margin-top:0}
+.chat[data-immersive] .option{min-height:60px;padding:12px 16px;border-radius:18px;font-size:17px}
+.chat[data-immersive] .option i{width:22px;height:22px}
+.chat[data-immersive] .yesno{gap:12px}
+.chat[data-immersive] .yesno button{min-height:72px;border-radius:20px;font-size:22px}
+.chat[data-immersive] .need{grid-template-columns:62px minmax(0,1fr) 34px;padding:9px 10px 9px 9px}
+.chat[data-immersive] .tile{width:62px;height:62px}
+.chat[data-immersive] .tile img{width:54px;height:54px}
+.chat[data-immersive] .needText strong{font-size:17px}
+.chat[data-immersive] .needText small{font-size:13.5px}
+.chat[data-immersive] .composer{padding:8px 14px 4px}
+.chat[data-immersive] .composer input{min-height:54px;font-size:17px}
+.chat[data-immersive] .composer button{width:54px;height:54px}
+.chat[data-immersive] .legal{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.chat[data-immersive] .again{display:inline;min-height:28px;padding:0;border:0;background:none;color:var(--ink,#061b3d)!important;font-size:13.5px;font-weight:750;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+@media(min-width:761px){
+  .chat[data-immersive] .guide{grid-template-columns:112px minmax(0,1fr);padding:10px 22px 20px}
+  .guideArt{width:112px;height:112px}
+  .guideWords p{font-size:30px}
+  .guide[data-long] .guideWords p{font-size:17px}
+  .guideTodo{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.guideTodo svg,.guideArt img,.guideWords p,.guideTodo{animation:none}}
+
+/* A service's contract page (/contrato/<servicio>, 09-12-2026): the service the link is for, in sight on the first screen,
+   and who Henry is (this page has no footer behind the assistant). */
+.own{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;margin:0;padding:8px 14px 8px 8px;border-radius:20px;background:var(--tile)}
+.own .tile{background:#fff}
+.ownText{display:grid;gap:1px;min-width:0}
+.ownText small,.ownPrice small{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#4f5d73)}
+.ownText strong{font:800 17px/1.15 var(--font-contygo-heading),sans-serif;letter-spacing:-.02em}
+.ownPrice{display:grid;justify-items:end;white-space:nowrap}
+.ownPrice b{font:800 19px/1.1 var(--font-contygo-heading),sans-serif;color:var(--accent,#087f46)}
+.notice{margin:4px 2px 0;font-size:11.5px;line-height:1.45;color:var(--muted,#4f5d73);text-align:center}
+.notice a{color:inherit;font-weight:750;text-underline-offset:3px}
+/* Its first screen holds the service and the two ways without scrolling on a small phone (390×664). */
+.chat[data-own] .own{padding:6px 14px 6px 6px;border-radius:17px}
+.chat[data-own] .own .tile{width:46px;height:46px;border-radius:13px}
+.chat[data-own] .own .tile img{width:40px;height:40px}
+.chat[data-own][data-immersive] .choice{gap:9px;padding-top:14px}
+.chat[data-own][data-immersive] .way{grid-template-columns:72px minmax(0,1fr);padding:9px 12px 10px 8px}
+.chat[data-own][data-immersive] .wayArt{width:72px;height:72px}
+.chat[data-own][data-immersive] .guide{padding-bottom:10px}
+/* The cookie notice, while it is there, does not cover the assistant's buttons: the full screen ends above it. */
+.chat.chat[data-immersive][data-banner] .panel{bottom:var(--banner)}
+
+/* The contract page for someone this device remembers (09-12-2026): the moment its memory is looked up, and the way out
+   for another person holding the phone. */
+.recall{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;min-height:148px;border-radius:22px;background:#f1f5f2;color:#40506a;font-size:15px;font-weight:800}
+.recall i{width:7px;height:7px;border-radius:50%;background:#1f9d57;animation:recallDot 1s ease-in-out infinite}
+.recall i:nth-child(2){animation-delay:.15s}
+.recall i:nth-child(3){animation-delay:.3s;margin-right:6px}
+@keyframes recallDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.notMe{align-self:center;min-height:40px;padding:6px 14px;border:0;background:none;color:#40506a;font:inherit;font-size:13.5px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.notMe:focus-visible{outline:3px solid #2f6bff;outline-offset:2px;border-radius:10px}
+@media (prefers-reduced-motion:reduce){.recall i{animation:none;opacity:.7}}

@@ -81,7 +81,7 @@ test('asilo: audiencia preliminar → «¡Felicitaciones! Todavía tienes tiempo
   const turns = await walk([asylum.TRACK_FIELD, 'defensivo'], [asylum.SCOPE_FIELD, 'familiar'], [HEARING, date], [asylum.HEARING_FIELD, 'preliminar-1']);
   const done = turns.at(-1);
   assert.equal(done.complete, true);
-  assert.equal(done.message, '¡Felicitaciones! Todavía tienes tiempo de presentar tu reforzamiento de asilo: las pruebas se pueden entregar hasta 30 días antes de tu audiencia final. Te invito a hacer tu contrato con nosotros; en el siguiente vídeo te mostramos cómo te acompañamos.');
+  assert.equal(done.message, '¡Felicitaciones! Todavía tienes tiempo de presentar tu reforzamiento de asilo: las pruebas se pueden entregar hasta 30 días antes de tu audiencia final. En el siguiente vídeo te mostramos cómo te acompañamos.');
   assert.deepEqual([done.asylum.kind, done.asylum.advisor, done.asylum.appeal, done.asylum.scope], ['time', false, false, 'familiar']);
   assert.equal(done.eligible, true);
   assert.deepEqual(evaluated(), [{ questionId: HEARING, value: date }], 'las respuestas «asilo.» no salen de la landing');
@@ -94,7 +94,7 @@ test('asilo: mérito final con tiempo → el agente dice hasta qué día; a 30 d
   const far = ymd(120);
   const time = (await walk([asylum.TRACK_FIELD, 'defensivo'], [asylum.SCOPE_FIELD, 'personal'], [HEARING, far], [asylum.HEARING_FIELD, 'merito'])).at(-1);
   assert.equal(time.asylum.deadline, asylum.courtDeadline(far));
-  assert.match(time.message, new RegExp(`^¡Felicitaciones! Todavía tienes tiempo de presentar tu reforzamiento de asilo: las pruebas se pueden entregar hasta 30 días antes de tu audiencia final, es decir, hasta el ${dayLabel(time.asylum.deadline)}\\. Te invito`));
+  assert.match(time.message, new RegExp(`^¡Felicitaciones! Todavía tienes tiempo de presentar tu reforzamiento de asilo: las pruebas se pueden entregar hasta 30 días antes de tu audiencia final, es decir, hasta el ${dayLabel(time.asylum.deadline)}\\. En el siguiente vídeo`));
   const near = ymd(20);
   const late = (await walk([asylum.TRACK_FIELD, 'defensivo'], [asylum.SCOPE_FIELD, 'personal'], [HEARING, near], [asylum.HEARING_FIELD, 'merito'])).at(-1);
   assert.equal(late.eligible, true, 'contygo lo aceptaría: la regla de los 30 días la pone la evaluación');
@@ -129,7 +129,7 @@ test('asilo: «Aún no tengo fecha» → todavía hay tiempo, el contrato con un
   assert.equal(done.answers[HEARING], undefined);
   assert.deepEqual(evaluated(), []);
   assert.deepEqual([done.asylum.kind, done.asylum.advisor], ['nodate', true]);
-  assert.match(done.message, /^¡Felicitaciones! Todavía tienes tiempo[\s\S]*Como aún no tienes fecha, un asesor preparará tu contrato contigo por WhatsApp\./);
+  assert.match(done.message, /^¡Felicitaciones! Todavía tienes tiempo[\s\S]*Como aún no tienes fecha, un asesor seguirá contigo por WhatsApp\./);
   const written = await say(date.answers, HEARING, 'todavía no me dan fecha');
   assert.equal(written.asylum.kind, 'nodate', 'también escrito o dicho');
   const again = await post({ answers: done.answers });
@@ -195,10 +195,13 @@ test('cierre del segundo vídeo: va de la mano con el plazo que dijo el agente',
   assert.equal(variant({ kind: 'soon', advisor: true, appeal: false }), 'asilo-pronto');
   assert.equal(variant({ kind: 'nodate', advisor: true, appeal: false }), 'asilo-sinfecha');
   assert.equal(variant(null), null);
-  assert.equal(closing.closingAction('reforzar-asilo', 'asilo-tiempo'), 'Revisar mi contrato');
+  // 09-12-2026 · Links separados: quien puede seguir vuelve a su chat y escribe «Listo»; ningún cierre habla del contrato.
+  assert.equal(closing.closingAction('reforzar-asilo', 'asilo-tiempo'), 'Escribe Listo en tu chat');
+  assert.equal(closing.closingToChat('reforzar-asilo', 'asilo-tiempo'), true);
   assert.equal(closing.closingAction('reforzar-asilo', 'asilo-apelacion'), 'Hablar con un asesor');
   assert.equal(closing.closingAction('reforzar-asilo', 'asilo-asesor'), 'Hablar con un asesor', 'plazo vencido: no hay contrato que revisar');
-  for (const contract of ['asilo-sinfecha', 'asilo-pronto']) assert.equal(closing.closingAction('reforzar-asilo', contract), 'Revisar mi contrato', 'el vídeo 2 termina con «Toca "Revisar mi contrato"»');
+  for (const back of ['asilo-sinfecha', 'asilo-pronto']) assert.equal(closing.closingToChat('reforzar-asilo', back), true, 'su asesor sigue con ella en el chat');
+  for (const person of ['asilo-apelacion', 'asilo-asesor']) assert.equal(closing.closingToChat('reforzar-asilo', person), false, 'plazo vencido: conserva el botón a una persona');
   const media = require('../lib/contygo-rebuild-media.ts');
   assert.deepEqual([media.getRebuildPlatformFilm('reforzar-asilo').src, media.getRebuildPlatformFilm('reforzar-asilo').provisional], [require('../lib/contygo-video2.ts').TECH_PLATFORM_FILMS['reforzar-asilo'].src, undefined]); // el vídeo 2 técnico (26-10-2026)
   assert.match(closing.closingScript('', 'reforzar-asilo', 'asilo-apelacion'), /audiencia final está muy cerca.*te acompañamos en la apelación.*Toca Hablar con un asesor/);

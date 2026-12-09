@@ -70,7 +70,8 @@ El dueño: «quiero cambiar el flujo de la preparación de audiencia, que vaya d
 |---|---|
 | Tarjeta del servicio en la página, su fila en los tramos y la tarjeta del cierre | Abren la ventana del selector. `ContygoLanding` es el punto único: para este servicio monta `HearingDialog` en vez de la guía (`ServiceCinemaDialog`). En el cierre, la tarjeta dice «Reserva con Henry» y lleva un calendario en vez de «Guía en vídeo» |
 | `/preparacion-de-audiencia`, `/preparacion-audiencia`, `/audiencia` y `/?servicio=preparacion-audiencia` | Abren la landing con el selector encima. La vista previa del link ya no promete vídeo ni contrato |
-| Asistente escrito (`LandingChat`) | «Tengo audiencia en corte», o cualquier camino que lleve a este servicio, enseña el selector dentro de la conversación. En su tarjeta el botón es «Elegir mi audiencia»; no hay «Revisar si califico», ni vídeo, ni contrato |
+| Asistente escrito (`LandingChat`), también a pantalla completa en `/empieza` | «Tengo audiencia en corte», o cualquier camino que lleve a este servicio, enseña el selector dentro de la conversación. En su tarjeta el botón es «Elegir mi audiencia»; no hay «Revisar si califico», ni vídeo, ni contrato |
+| Asistente de voz (`ChatCall`) | Al presentar o elegir este servicio, la pantalla enseña el selector y la asistente dice una sola frase, tal cual («La preparación de audiencia la reservas directo con Henry…»). No hace sus preguntas, no pide datos y no dice precios (`liveChatBooking`, estado «reserva»). Al tocar una audiencia la llamada se cierra |
 | Carta del equipo (`/links`) | El mensaje para el cliente dice «Elige tu audiencia y reserva tu hora con Henry aquí:» con el mismo link, `landing.contygo.app/audiencia` |
 
 Lo que sabe el asistente (`service-faq.ts`, `landing-chat.ts`) dice que se reserva directo en la agenda de Henry; ya no dice «desde $…» del catálogo para este servicio ni la regla de los 7 días, que era de la plataforma.

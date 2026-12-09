@@ -10,7 +10,7 @@
    cada intento vive en memoria. La clave de contygo solo está en el servidor (/api/contratar/*) y la
    URL de firma solo existe en memoria, para el botón. */
 import Image from "next/image";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import type { ContygoService } from "@/lib/contygo-catalog";
 import { US_STATES } from "@/lib/agent/visa-intake";
 import { normalizeAnswer, normalizeEmail, publicRef, text, validateContractForm, PHONE_US_MESSAGE, type FieldErrors } from "@/lib/contygo-api/checkout";
@@ -33,6 +33,7 @@ import {
 } from "@/lib/contygo-api/browser";
 import { afterOutcome, confirmKey, confirmRetryDelay, retriesConfirmAlone, startKey, type Pending } from "@/lib/contygo-api/checkout-keys";
 import type { GuideLineId } from "@/lib/agent/guide-scripts";
+import type { CallContact, CallPerson } from "@/lib/agent/live-call-config";
 import { useVisaVoice } from "../juvenil/useVisaVoice";
 import type { ClosingVoice } from "../juvenil/closingSpeech";
 import { useGuide } from "../guide/useGuide";
@@ -67,6 +68,8 @@ const isUsPhone = (value: string) => /^\+1\d{0,10}$/.test(value.trim());
 const CONFIRM_ATTEMPTS = 3;
 
 /** Each step: what it asks, which validator errors belong to it and what the guide says there. */
+/** The last three taps and the clay scene of each (public/contygo/v8/viaje). */
+const LAST_TAPS = [{ label: "Aceptar", scene: "llena" }, { label: "Código", scene: "confirmas" }, { label: "Firmar", scene: "firmas" }] as const;
 const STEPS: Record<Step, { label: string; title: string; lead?: string; guide?: GuideLineId; owns: (key: string) => boolean }> = {
   // Only when the chosen service asks something the conversation did not (a variant such as Visa Juvenil Premium). No recorded guide line.
   questions: { label: "Preguntas", title: "Unas preguntas sobre tu caso", lead: "Este servicio necesita saber esto antes de preparar tu contrato.", owns: key => key.startsWith("answers.") },
@@ -195,7 +198,20 @@ type Props = {
   /** What the form holds so far, each time it changes: the assistant shows it on a sheet that fills itself. It never
    *  leaves the screen. */
   onProgress?: (snapshot: ContractSnapshot) => void;
+  /** The person's data as the assistant took it during the live call (03-12-2026): the form opens with it and goes
+   *  straight to the first thing still missing. Every field can still be changed. */
+  seed?: CallContact;
+  /** The contract inside the assistant's live call (03-12-2026: «que el contrato también tenga a Live 4… que el bot termine
+   *  con todo el proceso en esa misma interacción»). The assistant speaks, so the form's own guide stays silent; the people
+   *  and the plan it heard go in; it is told what the form is doing, and it can press «Enviar mi código» and «Confirmar».
+   *  Only who talks and who presses changes: the checks, the code, the keys and the signature are the form's own. */
+  call?: ContractCall;
 };
+/** What the assistant is told of the form, each time it changes. */
+export type ContractCallState = { stage: ContractSnapshot["stage"]; step: string; accepted: boolean; busy: boolean; notice: string; tone: "info" | "error" | "success" | ""; maskedEmail: string; signingUrl: boolean; caseNumber: string };
+/** The two buttons the assistant can press for the person. */
+export type ContractRemote = { send: () => void; confirm: (code: string) => void };
+export type ContractCall = { people?: CallPerson[]; plan?: { planId: string; installmentId: string }; remote: MutableRefObject<ContractRemote | null>; onState: (state: ContractCallState) => void };
 /** The contract as it stands on screen (ContractSheet). */
 export type ContractSnapshot = {
   stage: "loading" | "form" | "code" | "done" | "blocked" | "failed"; stepLabel: string; stepIndex: number; steps: number;
@@ -208,7 +224,7 @@ function viaAttribution(via?: string) {
   return via && page ? { ...page, utm: { ...page.utm, utm_via: via } } : page;
 }
 
-export default function ContractCheckout({ service, displayName = "", phone = "", email = "", answers, eligible = null, externalRef, priority, asylum, hearing, voice: sharedVoice, onChangeService, via, onProgress }: Props) {
+export default function ContractCheckout({ service, displayName = "", phone = "", email = "", answers, eligible = null, externalRef, priority, asylum, hearing, voice: sharedVoice, onChangeService, via, onProgress, seed, call }: Props) {
   const ownVoice = useVisaVoice();
   const guide = useGuide(sharedVoice ?? ownVoice);
   const [data, setData] = useState<ReadyData | null>(null);
@@ -246,8 +262,8 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
   const reference = useRef("");
   const pending = useRef<Pending | null>(null);
   const resendKey = useRef<string | null>(null);
-  const journey = useRef({ displayName, phone, email, answers, eligible, externalRef, priority, asylum, hearing });
-  journey.current = { displayName, phone, email, answers, eligible, externalRef, priority, asylum, hearing };
+  const journey = useRef({ displayName, phone, email, answers, eligible, externalRef, priority, asylum, hearing, seed, call });
+  journey.current = { displayName, phone, email, answers, eligible, externalRef, priority, asylum, hearing, seed, call };
   const personKey = useRef(0);
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -313,10 +329,13 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
       if (unanswered.length) setStep("questions");
 
       const draft = readDraft();
-      const mine = draft?.serviceId === service.id ? draft : null;
+      // (What a call has just taken down is a new conversation, with its own reference: an older draft kept in this tab
+      // must not come back over it.)
+      const fresh = Boolean(from.seed && from.externalRef && draft?.externalRef !== from.externalRef);
+      const mine = draft?.serviceId === service.id && !fresh ? draft : null;
       // Visa Juvenil Básico ↔ Premium (15-10-2026): the same conversation keeps what the person already wrote (name, contact,
       // address and people). The package, the acceptance and a code already sent belong to the other contract: they start again.
-      const sibling = !mine && draft && from.externalRef && draft.externalRef === from.externalRef ? draft : null;
+      const sibling = !mine && !fresh && draft && from.externalRef && draft.externalRef === from.externalRef ? draft : null;
       reference.current = from.externalRef || mine?.externalRef || reference.current || newExternalRef();
       if (mine) {
         // A draft from before the US-only phone may carry a foreign number: it does not go in the contract.
@@ -340,8 +359,16 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
           // The reveal phone may be international; the contract needs +1. If it is not, the field starts empty with the hint.
           const prefill = from.phone && isUsPhone(from.phone) ? from.phone : "";
           if (from.phone?.trim() && !prefill) setPhoneHint(true);
-          setForm(current => ({ ...current, ...reconcileSelection(next.service.plans, current.planId || plan?.id || "", current.installmentId), firstName: current.firstName || name.split(" ")[0] || "", phone: current.phone || prefill, email: current.email || normalizeEmail(from.email) || "" }));
-          setPersons(current => current.length ? current : next.service.partyRoles.filter(role => role.isRequired).map(role => ({ key: ++personKey.current, role: role.roleKey, firstName: "", middleName: "", lastName: "", dateOfBirth: "" })));
+          // What the assistant took down during the call fills what is still empty.
+          const told = from.seed ?? {}, chosen = from.call?.plan;
+          setForm(current => ({ ...current, ...reconcileSelection(next.service.plans, current.planId || chosen?.planId || plan?.id || "", current.installmentId || chosen?.installmentId || ""), firstName: current.firstName || told.firstName || name.split(" ")[0] || "", middleName: current.middleName || told.middleName || "", lastName: current.lastName || told.lastName || "", phone: current.phone || prefill, email: current.email || normalizeEmail(from.email) || "",
+            line1: current.line1 || told.line1 || "", apartment: current.apartment || told.apartment || "", city: current.city || told.city || "", state: current.state || told.state || "", zip: current.zip || told.zip || "" }));
+          // The people the assistant heard, each in a role of this service; a required role nobody was named for keeps its empty place.
+          const heard = (from.call?.people ?? []).filter(person => next.service.partyRoles.some(role => role.roleKey === person.role));
+          setPersons(current => current.length ? current : [
+            ...heard.map(person => ({ key: ++personKey.current, role: person.role, firstName: person.firstName, middleName: person.middleName ?? "", lastName: person.lastName, dateOfBirth: person.dateOfBirth ?? "" })),
+            ...next.service.partyRoles.filter(role => role.isRequired && !heard.some(person => person.role === role.roleKey)).map(role => ({ key: ++personKey.current, role: role.roleKey, firstName: "", middleName: "", lastName: "", dateOfBirth: "" })),
+          ]);
         }
       }
       setKeeping(true);
@@ -349,7 +376,7 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
       if (mine?.sent && mine.externalRef === reference.current) {
         setSent(mine.sent); setMaskedEmail(mine.sent.maskedEmail); setStage("code");
         setNotice({ tone: "info", ...outcomeMessage({ step: "ASK_CODE", maskedEmail: mine.sent.maskedEmail }) });
-      } else { resumeAtGap.current = Boolean(mine || sibling); setStage("form"); }
+      } else { resumeAtGap.current = Boolean(mine || sibling || from.seed?.lastName || from.seed?.line1); setStage("form"); }
     } catch {
       setStage("failed");
       setNotice({ tone: "error", title: "No pudimos cargar los datos de tu servicio.", detail: "Revisa tu conexión e inténtalo de nuevo." });
@@ -408,13 +435,13 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
     const key = stage === "form" ? `form:${step}` : stage === "code" ? "code" : stage === "done" ? `done:${Boolean(result?.signingUrl)}` : "";
     if (!key || spokenFor.current === key) return;
     const line: GuideLineId | undefined = stage === "form" ? STEPS[step].guide : stage === "code" ? "contractCode" : result?.signingUrl ? "contractDone" : "contractDoneNoLink";
-    if (!line) { spokenFor.current = key; return; }
+    // In the assistant's live call it is the assistant who speaks.
+    if (!line || journey.current.call) { spokenFor.current = key; return; }
     // Marked as spoken only when it really plays: a timer cleared by a quick re-render must not leave
     // the previous screen's caption on this one.
     const timer = window.setTimeout(() => { spokenFor.current = key; guideRef.current.play(line); }, 450);
     return () => window.clearTimeout(timer);
   }, [stage, step, result?.signingUrl]);
-  useEffect(() => { guideRef.current.prefetch(["contractName", "contractContact", "contractAddress", "contractPlan", "contractReview", "contractCode"]); }, []);
   useEffect(() => () => guideRef.current.stop(), []);
 
   function show(outcome: ApiOutcome) {
@@ -606,9 +633,11 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
     void startRef.current();
   }, [pendingRestart, captcha.token, busy]);
 
-  async function confirm() {
+  async function confirm(heard?: string) {
     if (busy) return;
-    const clean = code.replace(/\D/g, "");
+    // (`heard`: the code as the person said it to the assistant, instead of typed in the box.)
+    const clean = (heard ?? code).replace(/\D/g, "");
+    if (heard !== undefined) setCode(clean.slice(0, 6));
     if (clean.length !== 6) { setNotice({ tone: "error", title: "El código tiene 6 números." }); return; }
     if (!sent) { show({ step: "RESTART" }); setPendingRestart(true); return; }
     // The same code again after a cut reuses its key; a new code gets a new one (guía §4, paso 4).
@@ -632,6 +661,20 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
       }
     } finally { setBusy(false); }
   }
+
+  // The assistant's live call: its two buttons, and what it is told of the form.
+  const confirmRef = useRef(confirm); confirmRef.current = confirm;
+  const callRef = useRef(call); callRef.current = call;
+  useEffect(() => {
+    const remote = callRef.current?.remote;
+    if (!remote) return;
+    remote.current = { send: () => void startRef.current(), confirm: heard => void confirmRef.current(heard) };
+    return () => { remote.current = null; };
+  }, []);
+  const noticeTitle = notice?.title ?? "", noticeTone = notice?.tone ?? "", signable = Boolean(result?.signingUrl), caseNow = result?.caseNumber ?? "";
+  useEffect(() => {
+    callRef.current?.onState({ stage: stage as ContractSnapshot["stage"], step, accepted: consent.accepted, busy, notice: noticeTitle, tone: noticeTone, maskedEmail, signingUrl: signable, caseNumber: caseNow });
+  }, [stage, step, consent.accepted, busy, noticeTitle, noticeTone, maskedEmail, signable, caseNow]);
 
   async function resend() {
     if (busy || !result?.token) return;
@@ -690,7 +733,8 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
     step: stage === "code" ? "el código de confirmación" : `${STEPS[step].label} (paso ${stepIndex + 1} de ${steps.length})`,
     ref: helpRef ?? (reference.current ? publicRef(reference.current) : externalRef ? publicRef(externalRef) : null),
   }));
-  const switchToAdvisor = <AdvisorSwitch href={advisorHref} invite={stuck} opened={toAdvisor} onOpen={() => { setToAdvisor(true); setStuck(false); guide.stop(); }} onDismiss={() => setStuck(false)} />;
+  // (In the assistant's live call the person is already being helped: the way out to WhatsApp shows only if the form cannot go on.)
+  const switchToAdvisor = call ? null : <AdvisorSwitch href={advisorHref} invite={stuck} opened={toAdvisor} onOpen={() => { setToAdvisor(true); setStuck(false); guide.stop(); }} onDismiss={() => setStuck(false)} />;
   const appealUrl = asylum?.appeal ? getServiceGuideUrl("apelacion") : null;
   /** «Reintentar» from the blocked screen: back to the code (if one was sent) or to the last step of the form. */
   function retryFromBlocked() {
@@ -725,12 +769,25 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
   const talk = stage === "blocked" && (refused || Boolean(hearing?.advisor) || asylum?.kind === "late");
   const title = stage === "done" ? "Tu contrato está listo para firmar." : stage === "code" ? "Confirma que eres tú." : stage === "form" ? STEPS[step].title : talk ? "Hablemos de tu caso." : "Preparemos tu contrato.";
 
-  return <div ref={root} className={s.checkout} data-stage={stage} aria-busy={busy || stage === "loading"}>
+  /* The last three taps (03-12-2026; the owner chose the design «La asistente»): accept, the code, sign. The clay scene
+     of each moment stands at the top (the ones of «Haz tu contrato tú mismo») and three dots say which one it is. Only
+     what is seen changes: the steps, the code and the signature are the form's own, as always. */
+  const lastTap = stage === "done" ? 2 : stage === "code" ? 1 : stage === "form" && step === "review" ? 0 : null;
+  const lastNow = lastTap === 0 && consent.accepted ? 1 : lastTap ?? 0;
+
+  return <div ref={root} className={s.checkout} data-stage={stage} data-call={call ? "" : undefined} aria-busy={busy || stage === "loading"}>
     <div className={s.card}>
       <header className={s.head}>
         <span className={s.eyebrow}><span className={s.nucleus} aria-hidden="true"><Image src="/contygo/brand/symbol-light.png" alt="" width={1024} height={1024} sizes="20px" /></span>{service.name} · Tu contrato</span>
         {onChangeService && (stage === "form" || stage === "blocked" || stage === "failed") && <button type="button" className={s.changeService} onClick={onChangeService}>Cambiar de servicio</button>}
-        {stage === "form" && <div className={s.progress} aria-label={`Paso ${stepIndex + 1} de ${steps.length}: ${STEPS[step].label}`}>
+        {lastTap !== null && <div className={s.lastTaps}>
+          <Image key={LAST_TAPS[lastTap].scene} className={s.lastScene} src={`/contygo/v8/viaje/${LAST_TAPS[lastTap].scene}.webp`} alt="" width={1254} height={1254} sizes="150px" />
+          <ol aria-label="Últimos pasos de tu contrato">{LAST_TAPS.map((tap, index) => {
+            const done = index < lastNow;
+            return <li key={tap.label} data-state={done ? "done" : index === lastNow ? "current" : "next"}><i aria-hidden="true">{done ? <svg viewBox="0 0 24 24" fill="none"><path d="m6 12.500 4 4 8-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg> : index + 1}</i><span>{tap.label}</span></li>;
+          })}</ol>
+        </div>}
+        {stage === "form" && step !== "review" && <div className={s.progress} aria-label={`Paso ${stepIndex + 1} de ${steps.length}: ${STEPS[step].label}`}>
           <ol>{steps.map((item, index) => <li key={item} data-state={index < stepIndex ? "done" : index === stepIndex ? "current" : "next"}><span>{STEPS[item].label}</span></li>)}</ol>
           <p>Paso {stepIndex + 1} de {steps.length} · <strong>{STEPS[step].label}</strong></p>
         </div>}
@@ -738,7 +795,7 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
         {stage === "form" && STEPS[step].lead && <p className={s.lead}>{STEPS[step].lead}</p>}
       </header>
 
-      {(stage === "form" || stage === "code" || stage === "done") && <GuideCaption guide={guide} />}
+      {!call && (stage === "form" || stage === "code" || stage === "done") && <GuideCaption guide={guide} />}
       {notice && <div className={s.notice} data-tone={notice.tone} role={notice.tone === "error" ? "alert" : "status"}><strong>{notice.title}</strong>{notice.detail && <span>{notice.detail}</span>}
         {notice.action === "login" && <a className={s.noticeLink} href={ACCOUNT_LOGIN_URL} target="_blank" rel="noopener noreferrer">Entrar a mi cuenta</a>}
         {notice.action === "whatsapp" && <a className={s.noticeLink} href={whatsapp} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>}</div>}
@@ -918,7 +975,6 @@ export default function ContractCheckout({ service, displayName = "", phone = ""
       </form>}
 
       {stage === "done" && result && <div className={s.done}>
-        <Image className={s.doneArt} src="/contygo/v8/flujo-contrato.webp" width={512} height={512} sizes="220px" alt="" />
         {result.serviceAlreadyLive && <p className={s.warning}>{serviceAlreadyLiveMessage(result.serviceAlreadyLive)}</p>}
         <div className={s.signAction} data-guided={guide.target === "sign" || undefined}>
           {result.signingUrl

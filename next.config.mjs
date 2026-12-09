@@ -64,9 +64,18 @@ const nextConfig = {
     // said «la presentación en video todavía no está disponible» although the film exists, and all sent the person out
     // to contygo.app instead of the contract on this page. /<slug> is already an alias of every guide (see the map).
     const presentations = [{ source: "/servicios/:slug", destination: "/:slug", permanent: false }];
+    // The contract link of each service (/contrato/<servicio>, 09-12-2026) answers to the same short names as its guide
+    // (/contrato/permiso, /contrato/i360…), so the team's card can give short links for both. Without a service, the cover.
+    const notServices = new Set(["loteria-de-visas", "club", "terminos", "privacidad"]);
+    const contracts = [
+      { source: "/contrato", destination: "/", permanent: false },
+      ...Object.entries(map).filter(([canonical]) => !notServices.has(canonical)).flatMap(([canonical, aliases]) =>
+        aliases.map((alias) => ({ source: `/contrato/${alias}`, destination: `/contrato/${canonical}`, permanent: false }))),
+    ];
     return [
       ...hidden,
       ...presentations,
+      ...contracts,
       ...Object.entries(map).flatMap(([canonical, aliases]) =>
         aliases.map((alias) => ({
           source: `/${alias}`,

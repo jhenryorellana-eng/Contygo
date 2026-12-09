@@ -37,7 +37,9 @@ test('sus dos vídeos ya están (portadas, tarjeta del cierre y vista previa de 
   for (const file of [first.src, first.poster, '/contygo/v7/cierre-preparacion-audiencia.webp', '/contygo/compartir/preparacion-audiencia.jpg']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', file)), file);
   const second = media.getRebuildPlatformFilm(hearing.HEARING_SERVICE);
   const tech = require('../lib/contygo-video2.ts').TECH_PLATFORM_FILMS[hearing.HEARING_SERVICE]; // el vídeo 2 técnico (26-10-2026)
-  assert.deepEqual([second.src, second.duration, second.provisional], [tech.src, tech.duration, undefined]);
+  // 09-12-2026: el mismo archivo, terminado antes de su escena grabada del contrato (PLATFORM_FILM_ENDS).
+  assert.deepEqual([second.src, second.duration, second.provisional], [tech.src, media.PLATFORM_FILM_ENDS[hearing.HEARING_SERVICE], undefined]);
+  assert.ok(second.duration < tech.duration);
   for (const file of [second.src, second.poster]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', file)), file);
 });
 
@@ -232,7 +234,7 @@ test('el cierre nombra la preparación que le toca; sin audiencia, el botón es 
   assert.equal(closingVariant(id, null, null, { kind: 'none', advisor: true }), 'audiencia-henry');
   assert.equal(closingVariant(id, null, null, null), null);
   assert.equal(closingAction(id, 'audiencia-henry'), 'Hablar con Henry');
-  assert.equal(closingAction(id, 'audiencia-tercera'), 'Revisar mi contrato');
+  assert.equal(closingAction(id, 'audiencia-tercera'), 'Escribe Listo en tu chat', 'ningún cierre invita ya a «Revisar mi contrato» (09-12-2026)');
   assert.match(closingLines(id, 'audiencia-tercera').join(' '), /mérito/);
   assert.equal(closingVariant('reforzar-asilo', null, null, { kind: 'tercera', advisor: false }), null, 'solo cuenta para su servicio');
 });

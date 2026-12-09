@@ -108,6 +108,16 @@ export const HEARING_ADVISOR_MESSAGE = { title: "Escríbele a Henry antes de res
 /** «Crea tu contrato con un asesor» (20-10-2026): el chat del CRM, con el servicio, el nombre si lo dio y la referencia. */
 export const whatsappAdvisorContractMessage = (serviceName: string, name?: string | null, ref?: string | null) =>
   `Hola, quiero crear mi contrato de ${serviceName} con un asesor.${name?.trim() ? ` Me llamo ${name.trim()}.` : ""} Vi la guía en la web de ContyGo${ref ? ` (ref. ${ref})` : ""}.`;
+/** 09-12-2026 · Links separados, los dos flujos del dueño. El link de vídeo y evaluación lo envía un asesor en su chat o
+ *  el bot de las redes sociales; al terminar, la persona vuelve a ESE chat y escribe esta palabra, y ahí recibe el link
+ *  de contrato. Una sola palabra para los dos flujos: al bot le sirve de señal y al asesor de aviso. La dicen el final
+ *  del link de vídeo (closingSpeech), los mensajes de /links (contygo-links) y el asistente del equipo. */
+export const CHAT_WORD = "Listo";
+/** Quien llegó al final del link de vídeo sin un chat (entró solo por la página): el WhatsApp del equipo, con la misma
+ *  palabra, el servicio, el nombre si lo dio y la referencia (con ella el equipo encuentra su evaluación en el CRM). Ni
+ *  correo ni teléfono en el enlace, como los demás mensajes. */
+export const whatsappEvaluationDoneMessage = (serviceName: string, name?: string | null, ref?: string | null) =>
+  `${CHAT_WORD}. Ya vi el video y terminé mi evaluación de ${serviceName} en la web de ContyGo.${name?.trim() ? ` Me llamo ${name.trim()}.` : ""} ¿Cuál es mi siguiente paso?${ref ? ` (ref. ${ref})` : ""}`;
 /** «Terminar con un asesor» (29-10-2026): quien empezó el contrato por su cuenta pasa al chat del CRM sin empezar de cero:
  *  su nombre (como en «con un asesor»), el paso donde va y la referencia, con la que el equipo encuentra sus datos en el CRM.
  *  Ni correo ni teléfono en el enlace (como los demás mensajes de WhatsApp). */

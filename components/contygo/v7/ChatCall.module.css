@@ -1,0 +1,194 @@
+/* The main page's assistant, by voice: see ChatCall.tsx. The look the owner chose («La asistente»): the clay scenes are
+   the face of the voice, one sentence at a time in large type, what was understood always written, and three large
+   buttons. Made for a phone first (a 390 × 664 screen): every moment fits without hunting for its button. It lives inside
+   the chat's panel and takes its colours (light and dark). */
+.call{--soft:color-mix(in srgb,var(--ink,#061b3d) 66%,transparent);--edge:color-mix(in srgb,var(--ink,#061b3d) 16%,transparent);--pen:#1f4fbf;--level:0;
+  position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg,#fff);color:var(--ink,#061b3d)}
+.call :where(button){font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.call :where(button):disabled{cursor:default}
+.call :focus-visible{outline:3px solid var(--green,#25d366);outline-offset:2px}
+.stage{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 14px 10px}
+.loading{margin:24px 0;font-size:15px;color:var(--soft);text-align:center}
+
+.chip{flex:none;display:inline-flex;align-items:baseline;gap:7px;max-width:100%;margin:0;padding:6px 12px;border-radius:20px;background:color-mix(in srgb,var(--green,#25d366) 16%,transparent);font-size:13px;line-height:1.25;animation:in .4s cubic-bezier(.2,.9,.3,1) both}
+.chip span{font-weight:700;color:var(--soft)}
+.chip b{font:800 14px/1.2 var(--font-contygo-heading),sans-serif;color:var(--ink,#061b3d)}
+
+/* ---------- The assistant: its face (the clay scenes, a light that moves with the voice) and its words ---------- */
+.presenter{flex:none;width:100%;display:grid;justify-items:center;gap:4px;text-align:center}
+.scene{position:relative;width:min(58%,190px);aspect-ratio:1.12}
+.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;scale:.93;filter:drop-shadow(0 14px 14px rgb(6 27 61 / .2));transition:opacity .5s,scale .6s cubic-bezier(.2,.8,.2,1);user-select:none;-webkit-user-drag:none}
+.scene img[data-on]{opacity:1;scale:1}
+.halo{position:absolute;left:50%;top:50%;height:86%;aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:radial-gradient(rgb(37 211 102 / .6),rgb(37 211 102 / 0) 68%);scale:calc(.82 + var(--level)*.5);opacity:calc(.3 + var(--level)*.7)}
+.scene[data-state=ringing] img[data-on]{animation:ring 1.6s ease-in-out infinite}
+.scene[data-state=ringing] .halo{animation:wave 1.6s ease-out infinite}
+.scene[data-state=thinking] .halo{animation:think 1.2s ease-in-out infinite}
+.words{display:grid;justify-items:center;gap:4px;min-width:0}
+.status{display:inline-flex;align-items:center;gap:7px;margin:0;font:800 14px/1.2 var(--font-contygo-heading),sans-serif;color:var(--soft)}
+.status:before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:currentColor}
+.status[data-state=listening]{color:#087f46}
+.status[data-state=listening]:before{animation:pulse 1.2s ease-in-out infinite}
+:global([data-contygo-theme=dark]) .status[data-state=listening]{color:var(--green,#25d366)}
+.caption{margin:0;max-width:19em;font:800 clamp(19px,5.3vw,22px)/1.25 var(--font-contygo-heading),sans-serif;letter-spacing:-.02em;text-wrap:balance;animation:in .35s ease-out both}
+.you{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0;max-width:20em;font-size:15px;line-height:1.35;color:var(--soft)}
+.you b{font-weight:800;color:#087f46}
+/* With something to look at — a service, the data, the contract — the assistant steps aside: small, beside its words. */
+.call[data-aside] .presenter{grid-template-columns:68px minmax(0,1fr);justify-items:start;align-items:center;gap:0 10px;text-align:left}
+.call[data-aside] .scene{width:68px}
+.call[data-aside] .words{justify-items:start}
+.call[data-aside] .caption{font-size:clamp(16.5px,4.6vw,18.5px);text-wrap:pretty}
+.call[data-aside] .you{justify-content:flex-start}
+.call[data-stage=contract] .presenter{position:sticky;top:-10px;z-index:2;margin:-10px -14px 0;padding:8px 14px;width:calc(100% + 28px);background:var(--bg,#fff);box-shadow:0 1px 0 var(--line,rgb(6 27 61 / .1))}
+
+/* ---------- 1 · The service: the most asked on a shelf of pictures; a few to choose from; the one being presented ---------- */
+/* Preparación de Audiencia (08-12-2026): its two hearings, to be booked with Henry */
+.booking{flex:none;width:100%;display:grid;gap:6px;text-align:left;animation:in .45s cubic-bezier(.2,.9,.3,1) both}
+.shelf{flex:none;width:calc(100% + 28px);margin:2px -14px 0;display:grid;gap:6px;animation:in .4s cubic-bezier(.2,.9,.3,1) both}
+.shelf>small{display:flex;justify-content:space-between;align-items:baseline;padding:0 14px;font:800 13px/1 var(--font-contygo-heading),sans-serif;color:var(--soft)}
+.shelf>small b{font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
+/* The carousel: the assistant moves it with her voice — the card she names comes to the middle and lights up */
+.strip{display:flex;gap:10px;padding:9px 14px 12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.strip::-webkit-scrollbar{display:none}
+.need{flex:none;scroll-snap-align:center;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:3px;width:156px;padding:8px 9px 10px;border:0;border-radius:18px;background:var(--sheet,#fff);color:inherit;text-align:left;opacity:.62;box-shadow:inset 0 0 0 1.5px var(--edge),0 12px 20px -18px rgb(6 27 61 / .5);transition:opacity .35s,scale .4s cubic-bezier(.2,.9,.25,1.2),box-shadow .35s}
+.need[data-on]{opacity:1;scale:1.045;box-shadow:inset 0 0 0 2px var(--green,#25d366),0 0 0 5px rgb(37 211 102 / .18),0 18px 26px -18px #087f46}
+.need[data-on] .picture img{animation:nod .5s cubic-bezier(.2,.9,.25,1.3)}
+@keyframes nod{from{scale:.86}}
+.picture{display:grid;place-items:center;border-radius:14px;background:var(--tile,#eef5f1)}
+.picture img{width:86%;height:86%;object-fit:contain}
+.need .picture{width:100%;aspect-ratio:1.75}
+.need .picture img{width:auto;height:92%}
+.need strong{margin-top:3px;font:800 14px/1.15 var(--font-contygo-heading),sans-serif;overflow-wrap:anywhere}
+.need em{font-size:12px;font-style:normal;line-height:1.25;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cards,.reply,.data{flex:none;width:100%;display:grid;gap:8px;text-align:left;animation:in .4s cubic-bezier(.2,.9,.3,1) both}
+.service{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:80px;padding:8px 10px 8px 8px;border:0;border-radius:18px;background:var(--sheet,#fff);color:inherit;text-align:left;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green,#25d366) 70%,transparent)}
+.service .picture{width:64px;height:64px}
+.serviceText{display:grid;gap:2px;min-width:0}
+.serviceText strong{font:800 16px/1.2 var(--font-contygo-heading),sans-serif}
+.serviceText small{font-size:13px;line-height:1.3;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.serviceText b{font:800 13.5px/1 var(--font-contygo-heading),sans-serif;color:#087f46}
+.service>i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--edge)}
+.service>i svg{width:17px;height:17px}
+/* The service being presented: its picture large, what it includes, its price — it is seen while it is heard */
+.offer{position:relative;flex:none;width:100%;display:grid;gap:9px;padding:12px 12px 0;border-radius:22px;background:var(--sheet,#fff);text-align:left;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green,#25d366) 60%,transparent),0 20px 34px -26px rgb(6 27 61 / .7);animation:in .45s cubic-bezier(.2,.9,.3,1) both}
+.offer header{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:12px}
+.offer .picture{width:80px;height:80px;border-radius:18px}
+/* Its button stays in sight while the card is read: on a short phone the card is taller than the room it has. */
+.offer footer{position:sticky;bottom:-10px;z-index:1;display:grid;gap:2px;margin:0 -12px;padding:10px 12px 8px;border-radius:0 0 22px 22px;background:linear-gradient(to top,var(--sheet,#fff) 78%,transparent)}
+.offer h4{margin:0;font:800 19px/1.12 var(--font-contygo-heading),sans-serif;letter-spacing:-.02em}
+.about{margin:0;font-size:14px;line-height:1.35;color:var(--soft)}
+.offer ul{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.offer li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;font-size:14.5px;line-height:1.35}
+.offer li i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--green,#25d366);color:#061b3d}
+.offer li svg{width:12px;height:12px}
+.price{display:grid;gap:2px;margin:6px 0 0;padding:7px 10px;border-radius:12px;background:color-mix(in srgb,var(--green,#25d366) 14%,transparent)}
+.price b{font:800 20px/1 var(--font-contygo-heading),sans-serif;letter-spacing:-.02em}
+.price span{font-size:12.5px;line-height:1.3;color:var(--soft)}
+
+/* ---------- 2 · Its questions ---------- */
+.step{font:800 13px/1 var(--font-contygo-heading),sans-serif;color:var(--soft);text-align:center}
+.yesno{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.yesno button,.option{min-height:56px;padding:8px 14px;border:0;border-radius:16px;background:var(--sheet,#fff);color:inherit;font:800 17px/1.2 var(--font-contygo-heading),sans-serif;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink,#061b3d) 26%,transparent)}
+.options{display:grid;gap:8px}
+.option{width:100%;font-size:15.5px;text-align:left}
+.option[data-soft]{font-weight:700;color:var(--soft)}
+.field{width:100%;min-height:54px;padding:0 12px;border:0;border-radius:16px;background:var(--sheet,#fff);color:inherit;font:700 16px/1 var(--font-contygo-body),sans-serif;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink,#061b3d) 26%,transparent)}
+.yesno button:disabled,.option:disabled,.service:disabled,.plan:disabled{opacity:.55}
+/* The page's own button: the green pill with its navy circle */
+.next{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:58px;padding:0 7px 0 20px;border:0;border-radius:999px;background:var(--green,#25d366);color:#061b3d;font:800 16.5px/1 var(--font-contygo-heading),sans-serif;box-shadow:0 16px 28px -18px #087f46}
+.next i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#061b3d;color:#fff}
+.next svg{width:19px;height:19px}
+.next:disabled{opacity:.6}
+.plain{justify-self:center;align-self:center;min-height:38px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--soft);font:700 14px/1 var(--font-contygo-body),sans-serif;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- 3 · The contract: the datum being written, the people, the plan — and the form itself ---------- */
+.datum,.people{position:relative;display:grid;align-content:center;gap:3px;min-height:84px;padding:12px 54px 13px 16px;border-radius:18px;background:#fff;color:#061b3d;box-shadow:0 0 0 1px rgb(6 27 61 / .1),0 18px 34px -24px rgb(6 27 61 / .6);transition:box-shadow .3s}
+.datum small,.people small{font-size:14px;font-weight:700;color:#4f5d73}
+.datum b,.people p b{font:800 clamp(19px,5.4vw,22px)/1.18 var(--font-contygo-heading),sans-serif;letter-spacing:-.02em;color:#1f4fbf;overflow-wrap:anywhere;animation:write .9s cubic-bezier(.3,.7,.2,1) both}
+.datum b em,.people p b em{display:block;height:2px;margin:15px 0 10px;background:linear-gradient(90deg,rgb(6 27 61 / .2) 55%,#0000 0) 0 0/9px 2px repeat-x}
+.datum>span,.people p b span{font:600 clamp(16px,4.6vw,18px)/1.3 var(--font-contygo-body),sans-serif;color:#5d7fd6}
+.datum>i,.people p>i{position:absolute;right:14px;top:50%;translate:0 -50%;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--green,#25d366);color:#061b3d;box-shadow:0 0 0 5px rgb(37 211 102 / .15);animation:pop .45s cubic-bezier(.2,.9,.25,1.4) both}
+.datum>i svg,.people p>i svg{width:18px;height:18px}
+.datum[data-done]{box-shadow:0 0 0 2px var(--green,#25d366),0 18px 34px -24px #087f46}
+.people{padding:12px 14px 6px;gap:0}
+.people p{position:relative;display:grid;gap:1px;margin:0;padding:8px 46px 8px 0}
+.people p+p{box-shadow:0 -1px 0 rgb(6 27 61 / .08)}
+.people p b{font-size:clamp(17px,4.9vw,20px)}
+.people p>span{font-size:13px;font-weight:700;color:#4f5d73}
+.people p>i{right:0;width:28px;height:28px}
+.plans{display:grid;gap:8px}
+.plan{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:72px;padding:10px 10px 10px 12px;border:0;border-radius:18px;background:var(--sheet,#fff);color:inherit;text-align:left;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--green,#25d366) 70%,transparent)}
+.plan>b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#061b3d;color:#fff;font:800 16px/1 var(--font-contygo-heading),sans-serif}
+.plan span{display:grid;gap:2px;min-width:0}
+.plan strong{font:800 16px/1.2 var(--font-contygo-heading),sans-serif}
+.plan small{font-size:13.5px;line-height:1.3;color:var(--soft)}
+.plan>i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--edge)}
+.plan>i svg{width:17px;height:17px}
+.beads{display:grid;grid-template-columns:repeat(var(--beads,4),1fr);margin:4px 0 0;padding:0;list-style:none}
+.beads li{position:relative;display:grid;justify-items:center;gap:5px;font-size:12px;font-weight:700;line-height:1.1;color:var(--soft)}
+.beads li+li:before{content:"";position:absolute;right:50%;top:11px;width:100%;height:2px;background:var(--edge)}
+.beads li[data-done]:before{background:var(--green,#25d366)}
+.beads i{position:relative;z-index:1;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--bg,#fff);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink,#061b3d) 26%,transparent);color:#061b3d;transition:background-color .3s,box-shadow .3s}
+.beads svg{width:14px;height:14px}
+.beads li[data-done] i{background:var(--green,#25d366);box-shadow:0 0 0 4px rgb(37 211 102 / .15)}
+.beads li[data-on]{color:var(--ink,#061b3d)}
+.beads li[data-on]:not([data-done]) i{box-shadow:inset 0 0 0 2px var(--green,#25d366),0 0 0 5px rgb(37 211 102 / .2)}
+/* The contract's own form, in the conversation: it takes the width, and its colours follow the chat's theme */
+.contract>div{height:auto;overflow:visible;padding:0;background:none}
+.contract{flex:none;width:100%;scroll-margin-top:84px;--cg-text:#061b3d;--cg-text-rgb:6,27,61;--cg-stage-rgb:255,255,255;--cg-accent:#087f46;animation:in .45s cubic-bezier(.2,.9,.3,1) both}
+:global([data-contygo-theme=dark]) .contract{--cg-text:#f6f8f7;--cg-text-rgb:246,248,247;--cg-stage-rgb:7,31,69;--cg-accent:#25d366}
+
+/* Typing instead of talking */
+.type{flex:none;display:flex;gap:8px;padding:8px 12px 0}
+.type input{flex:1;min-width:0;height:50px;padding:0 16px;border:0;border-radius:999px;background:var(--sheet,#fff);color:inherit;font:600 16px/1 var(--font-contygo-body),sans-serif;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink,#061b3d) 26%,transparent)}
+.type input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--green,#25d366)}
+.type button{flex:none;display:grid;place-items:center;width:50px;height:50px;border:0;border-radius:50%;background:var(--green,#25d366);color:#061b3d}
+.type button:disabled{opacity:.45}
+.type svg{width:21px;height:21px}
+
+/* The three buttons, large, each with its name */
+.controls{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;justify-items:center;gap:6px;padding:8px 12px 2px;border-top:1px solid var(--line,rgb(6 27 61 / .1))}
+.ctl{display:grid;justify-items:center;gap:5px;padding:0;border:0;background:none;color:var(--soft);font:700 13.5px/1 var(--font-contygo-body),sans-serif}
+.ctl i{display:grid;place-items:center;width:48px;height:48px;margin-top:4px;border-radius:50%;background:var(--sheet,#fff);box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--ink,#061b3d)}
+.ctl svg{width:22px;height:22px}
+.ctl[aria-pressed=true] i{background:var(--ink,#061b3d);color:var(--bg,#fff)}
+.ctl:disabled{opacity:.5}
+.ctl.main{gap:10px}
+.ctl.main i{width:56px;height:56px;margin-top:0;background:var(--green,#25d366);color:#061b3d;box-shadow:0 0 0 calc(4px + var(--level)*8px) rgb(37 211 102 / .28),0 12px 24px -10px #087f46}
+.ctl.main svg{width:26px;height:26px}
+.ctl.main[data-state=listening] i{background:#061b3d;color:#fff}
+.ctl.main[data-state=speaking] i{background:var(--sheet,#fff);color:#061b3d;box-shadow:inset 0 0 0 2px #061b3d,0 0 0 calc(4px + var(--level)*8px) rgb(37 211 102 / .28)}
+.leave{flex:none;align-self:center;min-height:28px;margin:0;padding:0 14px;border:0;background:none;color:var(--soft);font:700 13px/1 var(--font-contygo-body),sans-serif;text-decoration:underline;text-underline-offset:3px}
+.call[data-stage=contract] .controls{padding-bottom:8px}
+
+/* The e-mail, large, to be confirmed by sight */
+.veil{position:absolute;inset:0;z-index:3;display:flex;align-items:flex-end;padding:10px;background:rgb(6 27 61 / .6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .25s both}
+.confirm{width:100%;display:grid;gap:8px;padding:20px 16px 16px;border-radius:24px;background:#fff;color:#061b3d;text-align:left;box-shadow:0 30px 60px rgb(0 0 0 / .5);animation:in .4s cubic-bezier(.2,.9,.3,1) both}
+.confirm small{font:800 15px/1.1 var(--font-contygo-heading),sans-serif;color:#087f46}
+.confirm b{font:800 clamp(23px,6.8vw,28px)/1.12 var(--font-contygo-heading),sans-serif;letter-spacing:-.03em;color:#1f4fbf;overflow-wrap:anywhere}
+.confirm p{margin:0 0 6px;font-size:15.5px;line-height:1.35;color:#4f5d73}
+.yes{display:flex;align-items:center;justify-content:center;gap:9px;min-height:60px;border:0;border-radius:40px;background:var(--green,#25d366);color:#061b3d;font:800 18px/1 var(--font-contygo-heading),sans-serif;box-shadow:0 12px 26px rgb(37 211 102 / .35)}
+.yes svg{width:21px;height:21px}
+.fix{min-height:52px;border:0;border-radius:40px;background:#fff;box-shadow:inset 0 0 0 2px rgb(6 27 61 / .2);color:#061b3d;font:800 16.5px/1 var(--font-contygo-heading),sans-serif}
+
+@keyframes in{from{opacity:0;translate:0 8px}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{scale:0}}
+@keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes ring{50%{scale:1.04}}
+@keyframes wave{from{scale:.7;opacity:.85}to{scale:1.5;opacity:0}}
+@keyframes think{50%{scale:1.05;opacity:.75}}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.call *{animation:none!important;transition:none!important}}
+
+/* ---------- Inside the immersive screen (/empieza): the assistant speaks on navy, the person answers on paper ---------- */
+:global([data-immersive]) .stage{background:var(--bg,#fff)}
+:global([data-immersive]) .call.call .presenter{position:relative;order:-1;width:calc(100% + 28px);margin:-10px -14px 4px;padding:6px 18px 36px;background:#020f38;box-shadow:none;color:#fff}
+:global([data-immersive]) .call.call[data-stage=contract] .presenter{position:sticky;top:-10px;padding-bottom:30px}
+:global([data-immersive]) .presenter:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:24px;border-radius:24px 24px 0 0;background:var(--bg,#fff)}
+:global([data-immersive]) .scene img{filter:drop-shadow(0 14px 14px rgb(0 0 0 / .5))}
+:global([data-immersive]) .status{color:#b7c4d6}
+:global([data-immersive]) .status[data-state=listening]{color:var(--green,#25d366)}
+:global([data-immersive]) .caption{color:#fff}
+:global([data-immersive]) .you{color:#cfdbea}
+:global([data-immersive]) .you b{color:var(--green,#25d366)}
+

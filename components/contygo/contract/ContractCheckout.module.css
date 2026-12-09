@@ -26,6 +26,27 @@
 @keyframes fillStep{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .progress p{margin:0;font-size:15px;color:rgba(var(--ink-rgb),.72)}
 .progress p strong{color:var(--ink);font-weight:750}
+/* The last three taps: the clay scene of the moment and three dots (accept, the code, sign). */
+.lastTaps{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 14px}
+.lastScene{width:clamp(92px,26vw,132px);height:auto;filter:drop-shadow(0 12px 14px rgb(0 0 0 / .22));animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.lastTaps ol{display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:0;list-style:none}
+.lastTaps li{position:relative;display:grid;justify-items:center;gap:6px;font:800 13.5px/1.1 var(--font-contygo-heading),sans-serif;color:rgba(var(--ink-rgb),.62)}
+.lastTaps li+li:before{content:"";position:absolute;right:50%;top:15px;width:100%;height:2px;background:rgba(var(--ink-rgb),.16)}
+.lastTaps li[data-state=done]:before,.lastTaps li[data-state=current]:before{background:var(--green)}
+.lastTaps i{position:relative;z-index:1;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgb(var(--stage-rgb));box-shadow:inset 0 0 0 2px rgba(var(--ink-rgb),.2);font:800 14px/1 var(--font-contygo-heading),sans-serif;font-style:normal;color:var(--ink)}
+.lastTaps i svg{width:17px;height:17px}
+.lastTaps li[data-state=done] i{background:var(--green);box-shadow:0 0 0 4px rgb(37 211 102 / .18);color:#061b3d}
+.lastTaps li[data-state=current]{color:var(--ink)}
+.lastTaps li[data-state=current] i{background:var(--ink);box-shadow:0 0 0 5px rgb(37 211 102 / .3);color:rgb(var(--stage-rgb))}
+:global([data-contygo-theme=light]) .lastTaps i{background:#fff}
+:global([data-contygo-theme=light]) .lastTaps li[data-state=done] i{background:var(--green)}
+:global([data-contygo-theme=light]) .lastTaps li[data-state=current] i{background:#061b3d;color:#fff}
+/* Inside the assistant's live call the assistant's own picture is already above: the form keeps its three dots. */
+.checkout[data-call] .eyebrow,.checkout[data-call] .lastScene{display:none}
+.checkout[data-call] .lastTaps{grid-template-columns:minmax(0,1fr)}
+.checkout[data-call] .card{gap:14px}
+.checkout[data-call] .title{font-size:clamp(24px,6.4vw,30px)}
+.checkout[data-call]:is([data-stage=code],[data-stage=done]) .title{display:none}
 .title{margin:2px 0 0;font:800 clamp(30px,6.4vw,44px)/1.08 var(--font-contygo-heading),sans-serif;letter-spacing:-.035em;color:var(--ink);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 .lead{margin:0;font-size:18px;line-height:1.55;color:rgba(var(--ink-rgb),.78);max-width:540px}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -103,8 +124,9 @@
 .change{grid-column:2;grid-row:1 / span 2;align-self:center;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:rgba(var(--ink-rgb),.08);color:var(--ink);font:750 15px var(--font-contygo-body),sans-serif;cursor:pointer}
 .consent{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;padding:16px 18px;border-radius:20px;background:var(--field);box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px;line-height:1.5;cursor:pointer}
 .consent input{position:absolute;opacity:0;pointer-events:none}
-.check{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;box-shadow:inset 0 0 0 2px var(--line);color:transparent;transition:background .2s,box-shadow .2s,color .2s}
-.check svg{width:22px;height:22px}
+.check{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;box-shadow:inset 0 0 0 2px var(--line);color:transparent;transition:background .2s,box-shadow .2s,color .2s}
+.check svg{width:25px;height:25px}
+.consent:not(:has(input:checked)){box-shadow:inset 0 0 0 2px var(--green),0 0 0 6px rgb(37 211 102 / .14)}
 .consent:has(input:checked) .check{background:var(--green);box-shadow:none;color:#061b3d}
 .consent:has(input:focus-visible){outline:3px solid var(--green);outline-offset:3px}
 .consent[data-invalid=true]{box-shadow:inset 0 0 0 2px var(--danger)}

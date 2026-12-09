@@ -97,7 +97,7 @@ export const reasonDetail = (reason: DisqualifiedReason) => REASON_DETAIL[reason
  *  siempre, porque después el cierre y la ficha llevan a un asesor por WhatsApp y no al contrato en línea. */
 export function ineligibleFinish(result: EligibilityResult) {
   const reasons = Array.from(new Set((result.disqualified ?? []).map(item => item.reason)));
-  return ["Gracias por responder.", ...(reasons.length ? reasons.map(reasonDetail) : [REASON_FALLBACK]), "Antes de contratar, un asesor revisa tu caso contigo por WhatsApp.", "En el siguiente vídeo te mostramos cómo te acompañamos."].join(" ");
+  return ["Gracias por responder.", ...(reasons.length ? reasons.map(reasonDetail) : [REASON_FALLBACK]), "Antes de seguir, un asesor revisa tu caso contigo por WhatsApp.", "En el siguiente vídeo te mostramos cómo te acompañamos."].join(" ");
 }
 
 /** Orientación que ve la persona al terminar. Nunca decide por ella ni da asesoría legal. */
@@ -107,7 +107,7 @@ export function eligibilityGuidance(result: EligibilityResult | null | undefined
   if (result.eligible) return {
     status: "potential",
     title: "Tus respuestas encajan con este servicio",
-    detail: ["Con lo que nos contaste, puedes preparar tu contrato al final del recorrido.", ...notices, "Esta orientación no es asesoría legal."].join(" "),
+    detail: ["Con lo que nos contaste, puedes seguir adelante con este trámite en línea.", ...notices, "Esta orientación no es asesoría legal."].join(" "),
     sources: [],
   };
   // Cada motivo una sola vez, en el orden en que contygo los da.

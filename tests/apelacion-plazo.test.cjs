@@ -28,7 +28,7 @@ test('fuera de plazo, el agente lo dice antes del vídeo en vez de «¡Listo!»'
   const done = await say({ field: ids.apelQ, answer: ymd(40) });
   assert.equal(done.complete, true);
   assert.equal(done.eligible, false);
-  assert.equal(done.message, 'Gracias por responder. Por la fecha que nos diste, conviene revisar bien el plazo de este trámite. Antes de contratar, un asesor revisa tu caso contigo por WhatsApp. En el siguiente vídeo te mostramos cómo te acompañamos.');
+  assert.equal(done.message, 'Gracias por responder. Por la fecha que nos diste, conviene revisar bien el plazo de este trámite. Antes de seguir, un asesor revisa tu caso contigo por WhatsApp. En el siguiente vídeo te mostramos cómo te acompañamos.');
   assert.doesNotMatch(done.message, /¡Listo!/);
 });
 
@@ -42,7 +42,7 @@ test('dentro de plazo, el final de siempre', async () => {
 });
 
 test('sin motivo de contygo, una frase neutra', () => {
-  assert.match(intake.ineligibleFinish({ eligible: false, missingQuestionIds: [], disqualifiedQuestionIds: [], notices: [], anchorYmd: null }), /^Gracias por responder\. Con lo que nos contaste, este servicio conviene revisarlo con más detalle\. Antes de contratar/);
+  assert.match(intake.ineligibleFinish({ eligible: false, missingQuestionIds: [], disqualifiedQuestionIds: [], notices: [], anchorYmd: null }), /^Gracias por responder\. Con lo que nos contaste, este servicio conviene revisarlo con más detalle\. Antes de seguir/);
 });
 
 test('el cierre: con un «no» de contygo, «Hablar con un asesor» y no «Revisar mi contrato»', () => {

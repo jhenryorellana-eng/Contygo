@@ -75,7 +75,7 @@ export default function VisaJourneyReveal({ summary = [], eligible = null, guida
   // The card's headline: the orientation's own title when there is one; otherwise what contygo said about contracting.
   const verdict = unavailableOnline ? { tone: "help", text: "Te acompaña un asesor por WhatsApp" }
     : guidance?.title ? { tone: guidance.status === "potential" ? "good" : "info", text: guidance.title }
-    : eligible === true ? { tone: "good", text: "Puedes crear tu contrato en línea" } : null;
+    : eligible === true ? { tone: "good", text: "Puedes seguir en línea" } : null;
 
   const [phoneTouched, setPhoneTouched] = useState(false);
   // Con nombre y teléfono, un asesor puede ayudarte si lo necesitas (lead en contygo). Ambos son opcionales aquí.
@@ -132,7 +132,7 @@ export default function VisaJourneyReveal({ summary = [], eligible = null, guida
           {verdict && <b data-tone={verdict.tone}>{verdict.text.split(":")[0]}</b>}
         </div>
       </section>}
-      {(onDisplayNameChange || onEmailChange || onPhoneChange) && <p className={s.why}>Para enviarte tu resultado y preparar tu contrato. Todo es opcional.</p>}
+      {(onDisplayNameChange || onEmailChange || onPhoneChange) && <p className={s.why}>Así tu evaluación queda guardada a tu nombre. Todo es opcional.</p>}
       {unavailableOnline&&helpHref&&<div className={s.unavailable} role="status"><strong>{outcomeMessage({ step: "UNAVAILABLE_ONLINE" }).title}</strong><span>{outcomeMessage({ step: "UNAVAILABLE_ONLINE" }).detail}</span><a href={helpHref} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a></div>}
       {onDisplayNameChange&&<label className={s.namePrompt}>¿Cómo te gustaría que te llamemos?<span>Tu nombre · opcional</span><input autoComplete="given-name" maxLength={32} value={displayName} disabled={pending||departing} placeholder="Escribe tu nombre" onChange={event=>onDisplayNameChange(event.target.value.replace(new RegExp("[^\\p{L}\\p{M} '-]", "gu"),""))}/></label>}
       {onEmailChange&&<label className={s.namePrompt} data-invalid={emailInvalid||undefined}>¿A qué correo te escribimos?<span id={emailHelp}>{emailInvalid?"Revisa tu correo":"Tu correo · opcional"}</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={160} value={email} disabled={pending||departing} placeholder="nombre@correo.com" aria-invalid={emailInvalid||undefined} aria-describedby={emailHelp} onBlur={()=>setEmailTouched(true)} onChange={event=>onEmailChange(event.target.value.trim())}/></label>}

@@ -255,7 +255,13 @@ test('la carta del equipo: su mensaje invita a reservar con Henry, no a «hacer 
   const hearing = items.find(item => item.key === 'preparacion-audiencia');
   assert.equal(hearing.say, 'Elige tu audiencia y reserva tu hora con Henry aquí:');
   assert.equal(hearing.url, 'landing.contygo.app/audiencia');
-  assert.equal(items.find(item => item.key === 'apelacion').say, 'Míralo y haz tu contrato aquí:', 'los demás, como siempre');
+  // Los demás tienen dos links desde el 09-12-2026: su guía (vídeo y evaluación) y su contrato. Este, uno solo.
+  assert.equal(items.find(item => item.key === 'apelacion').say, 'Mira el video y responde las preguntas de tu caso aquí:', 'los demás: su guía');
+  // …y solo ellos piden volver al chat a escribir «Listo» (09-12-2026): aquí no hay link de contrato que esperar.
+  assert.equal(hearing.back, undefined);
+  assert.match(items.find(item => item.key === 'apelacion').back, /vuelve a este chat y escribe \*Listo\*/);
+  assert.equal(items.find(item => item.key === 'apelacion').contractUrl, 'landing.contygo.app/contrato/apelacion', 'y su contrato');
+  assert.equal(hearing.contractUrl, undefined, 'no hay contrato que hacer: se reserva');
 });
 
 // La llamada de voz del asistente (03-12-2026) todavía no está en todas las ramas: donde está, se comprueba.

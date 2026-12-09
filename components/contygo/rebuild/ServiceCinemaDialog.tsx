@@ -5,11 +5,11 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { gsap } from "gsap";
 import { serviceVariants, type ContygoService } from "@/lib/contygo-catalog";
 import type { AnswerValue } from "@/lib/contygo-api/types";
-import { clearJourney, newExternalRef, readJourney, saveJourney } from "@/lib/contygo-api/browser";
+import { clearJourney, forgetEvaluation, newExternalRef, readEvaluation, readJourney, rememberEvaluation, saveJourney } from "@/lib/contygo-api/browser";
 import { getContygoServiceUrl } from "@/lib/contygo";
 import { crmWaLink, waLink } from "@/lib/config";
 import { publicRef } from "@/lib/contygo-api/checkout";
-import { whatsappAdvisorContractMessage, whatsappLotteryMessage } from "@/lib/contygo-api/messages";
+import { whatsappLotteryMessage } from "@/lib/contygo-api/messages";
 import { LOTTERY_GUIDE_PATH, LOTTERY_SERVICE } from "@/lib/agent/lottery-intake";
 import { formatCents, planPriceCents, useServicePrices } from "@/lib/contygo-api/prices-client";
 import { formatVideoDuration } from "@/lib/contygo-presentation";
@@ -21,7 +21,7 @@ import ContractModeChooser, { type ChooserCopy } from "../contract/ContractModeC
 import ServiceVariantPicker from "../contract/ServiceVariantPicker";
 import ContractClosingConcept from "../juvenil/PaperPlaneClosing";
 import { useVisaVoice } from "../juvenil/useVisaVoice";
-import { closingName, closingScript, closingVariant, useClosingSpeechWarmup } from "../juvenil/closingSpeech";
+import { closingName, closingScript, closingToChat, closingVariant, useClosingSpeechWarmup } from "../juvenil/closingSpeech";
 import type { VisaVisualTheme } from "../juvenil/BrandLiquidSurface";
 import { LiquidGlow } from "../juvenil/ThinkingOverlay";
 import JourneyBackdrop from "../juvenil/JourneyBackdrop";
@@ -235,6 +235,8 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
     return journey && resumableSession(journey.session) ? journey : null;
   });
   const [resumed, setResumed] = useState(Boolean(saved));
+  /** The evaluation is on this device (read back after each save): what the closing may say about it. */
+  const [kept, setKept] = useState(false);
   // How the service starts: one route card (ServiceRoute, 29-10-2026) opens the full guide. The quick call (no first film;
   // only the evaluation questions, then the doubts, then the process film, 25-10-2026) is reached by a link from an ad
   // that already explains the service (?ruta=rapida), which skips the card.
@@ -242,7 +244,9 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
   const [path, setPath] = useState<"full" | "fast" | null>(() => !resumable ? "full" : saved ? (saved.session.quick ? "fast" : "full") : fromAd ? "fast" : null);
   /** A new conversation («Empezar de nuevo») mounts a fresh guide. */
   const [attempt, setAttempt] = useState(0);
-  const [stage, setStage] = useState<Stage>(pickerPreview ? "platform" : saved?.session.complete ? saved.stage : "service");
+  // A journey kept on the contract's form (from before the links were separated) comes back at the closing: the form is
+  // no longer part of this link. Who needs a person keeps their card.
+  const [stage, setStage] = useState<Stage>(pickerPreview ? "platform" : saved?.session.complete ? (saved.stage === "decision" && service.id !== LOTTERY_SERVICE && closingToChat(service.id, closingVariant(service.id, saved.session.priority, saved.session.asylum, saved.session.hearing, saved.session.eligible)) ? "platform" : saved.stage) : "service");
   const [visaSession, setVisaSession] = useState<VisaIntakeSession | null>(() => completedPreview || pickerPreview
     ? { ...DEBUG_COMPLETED_INTAKE, answers: { ...DEBUG_COMPLETED_INTAKE.answers }, messages: [...DEBUG_COMPLETED_INTAKE.messages], ...(pickerPreview ? { complete: true, field: null, displayName: "Ana" } : {}) }
     : chatPreview ? { watched: true, externalRef: newExternalRef(), answers: {}, messages: [], complete: false, field: null }
@@ -261,7 +265,7 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
   // This owner survives the chat -> film switch, retaining decoded personalized speech.
   const closingVoice=useVisaVoice();
   useClosingSpeechWarmup(closingVoice,(visaSession?.complete||visaSession?.displayName!==undefined)
-    ?closingScript(closingName(visaSession?.displayName??""),service.id,closingVariant(service.id,visaSession?.priority,visaSession?.asylum,visaSession?.hearing,visaSession?.eligible)):null);
+    ?closingScript(closingName(visaSession?.displayName??""),service.id,closingVariant(service.id,visaSession?.priority,visaSession?.asylum,visaSession?.hearing,visaSession?.eligible),kept):null);
   const immersive = true;
   const previousStage = useRef(stage);
   const [planIndex, setPlanIndex] = useState(Math.max(0, service.plans.findIndex(plan => plan.name === initialPlanName)));
@@ -272,12 +276,14 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
   // The local preview modes (never production) use the 6 s clip as the second film too, to reach the contract quickly.
   const platformFilm = process.env.NODE_ENV !== "production" && (previewFilm || completedPreview || pickerPreview) ? PROVISIONAL_PLATFORM_FILM : getRebuildPlatformFilm(service.id);
   /* The journey's map (28-10-2026): its stages and roughly how long is left. The service's film is a stage only when the
-     person watches it; the questions, the data and the doubts are «Tu caso»; the second film and the invitation, «Tu
-     proceso»; the contract has its own steps, so the map stays until it begins. */
+     person watches it; the questions, the data and the doubts are «Tu caso»; the second film and its closing, «Tu
+     proceso». 09-12-2026 · Links separados: the contract is another link, so the map ends there (the owner: «la sección
+     de los vídeos, al final ya no debe salir el tema del contrato»). Only the lottery keeps its last stage. */
   const firstFilm = getRebuildServiceFilm(service.id);
   const journeySteps = [...(path === "full" && firstFilm.src ? [{ label: "Conoce el servicio", seconds: firstFilm.duration || 100 }] : []),
-    { label: "Tu caso", seconds: 120 }, { label: "Tu proceso", seconds: (platformFilm.duration || 60) + 20 }, { label: "Tu contrato", seconds: 180 }];
-  const journeyIndex = stage === "service" ? (visaPhase === "interview" ? journeySteps.length - 3 : 0) : stage === "platform" ? journeySteps.length - 2 : journeySteps.length - 1;
+    { label: "Tu caso", seconds: 120 }, { label: "Tu proceso", seconds: (platformFilm.duration || 60) + 20 }, ...(service.id === LOTTERY_SERVICE ? [{ label: "Tu contrato", seconds: 180 }] : [])];
+  const lastStages = service.id === LOTTERY_SERVICE ? 1 : 0;
+  const journeyIndex = stage === "service" ? (visaPhase === "interview" ? journeySteps.length - 2 - lastStages : 0) : stage === "platform" ? journeySteps.length - 1 - lastStages : journeySteps.length - 1;
   const minutesLeft = Math.ceil(journeySteps.slice(journeyIndex).reduce((sum, step) => sum + step.seconds, 0) / 60);
   const deliverables = CONTYGO_DELIVERABLES[service.id];
   // Prices are live (GET /catalog); the local list only gives the plan names. No price until the live one arrives.
@@ -338,6 +344,13 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
   useEffect(() => {
     if (!resumable || !visaSession || (!visaSession.watched && !visaSession.messages.length)) return;
     saveJourney<VisaIntakeSession>({ serviceId: service.id, stage, session: visaSession, ...(contract ? { variant: { serviceId: contract.service.id, answers: contract.answers } } : {}) });
+    /* What the person answered is also remembered on this device, without the conversation (09-12-2026: the video with
+       its evaluation is one link and the contract another). The owner: «que pueda guardar la información del cliente,
+       para cuando se le envíe el link de contrato el bot tenga toda esa información y solo pase al proceso del contrato».
+       The service's contract link, opened another day, says hello again and goes straight to the contract. */
+    if (Object.keys(visaSession.answers).length || visaSession.displayName?.trim() || visaSession.contact?.firstName) rememberEvaluation<VisaIntakeSession>(service.id, { ...visaSession, messages: [], question: null });
+    // Read back, not assumed: the closing only says «Tus respuestas quedaron guardadas» when this browser really kept them.
+    setKept(readEvaluation(service.id) !== null);
   }, [resumable, service.id, stage, visaSession, contract]);
   // «Seguimos donde lo dejaste» says it once, then gets out of the way.
   useEffect(() => {
@@ -346,7 +359,7 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
     return () => window.clearTimeout(timer);
   }, [resumed]);
   function startOver() {
-    clearJourney();
+    clearJourney(); forgetEvaluation(service.id);
     closingVoice.stop();
     dialog.current?.querySelector("video")?.pause();
     setResumed(false); setPicker(false); setChooser(false); setContract(null); setVisaSession(null); setVisaPhase("watch"); setStage("service"); setPath(null); setAttempt(count => count + 1);
@@ -372,9 +385,19 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
     previousStage.current = stage;
   }, [stage]);
 
+  /* 09-12-2026 · Links separados, the owner's two flows. This link (the video and its evaluation) is sent by an advisor
+     in their chat or by the bot of the social networks; when the person ends, they go back to THAT chat and are given
+     the contract link («en la sección final de los vídeos debe decirle a los usuarios que deberían volver a responder a
+     los asesores o al bot»). So the closing opens nothing: it asks to go back to the chat and write «Listo»
+     (PaperPlaneClosing), and the contract link takes the contract up with what was answered here (remembered on this
+     device, above). Only who needs a person reaches «decision», which shows their card. */
+  const closingNeedsPerson = !closingToChat(service.id, closingVariant(service.id, visaSession?.priority, visaSession?.asylum, visaSession?.hearing, visaSession?.eligible));
+
   function changeStage(next: Stage) {
     if (closing.current || next === stage) return;
     if (next !== "service" && !visaSession?.complete) return;
+    // The contract's form is not part of this link: «decision» is only the card of who needs a person (and the lottery's).
+    if (next === "decision" && service.id !== LOTTERY_SERVICE && !closingNeedsPerson) return;
     dialog.current?.querySelector("video")?.pause();
     setStage(next);
   }
@@ -447,13 +470,13 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
         </div>
 
         {stage === "service" && path === null && <ServiceRoute serviceName={isVisa ? "Visa Juvenil" : service.name} art={`/contygo/v8/servicio-${service.id}.webp`} family={service.season ? "temporada" : service.category} filmSeconds={firstFilm.src ? firstFilm.duration || 100 : 0} filmCaptions={Boolean(firstFilm.captions)} processSeconds={(platformFilm.duration || 60) + 20} lottery={service.id === LOTTERY_SERVICE} onStart={() => choosePath("full")} />}
-        {stage === "service" && path !== null && <VisaJuvenilExperience key={attempt} onWatchFilm={path === "fast" ? watchFilm : undefined} serviceId={service.id} serviceName={isVisa ? "Visa Juvenil" : service.name} visualTheme={visualTheme} film={process.env.NODE_ENV !== "production" && previewFilm ? previewFilm : getRebuildServiceFilm(service.id)} nextFilm={platformFilm} initialSession={visaSession} onSessionChange={setVisaSession} onPhaseChange={setVisaPhase} onContinue={() => changeStage("platform")} replayCompletion={completedPreview} />}
+        {stage === "service" && path !== null && <VisaJuvenilExperience key={attempt} needsAdvisor={journeyNeedsAdvisor} onWatchFilm={path === "fast" ? watchFilm : undefined} serviceId={service.id} serviceName={isVisa ? "Visa Juvenil" : service.name} visualTheme={visualTheme} film={process.env.NODE_ENV !== "production" && previewFilm ? previewFilm : getRebuildServiceFilm(service.id)} nextFilm={platformFilm} initialSession={visaSession} onSessionChange={setVisaSession} onPhaseChange={setVisaPhase} onContinue={() => changeStage("platform")} replayCompletion={completedPreview} />}
 
-        {stage === "platform" && <div className={s.closingConcept}><ContractClosingConcept key={service.id} autoPlay service={service} film={platformFilm} displayName={visaSession?.displayName} priority={visaSession?.priority} asylum={visaSession?.asylum} hearing={visaSession?.hearing} eligible={visaSession?.eligible} preparedVoice={closingVoice} skipFilm={process.env.NODE_ENV !== "production" && previewClosing} onContract={() => service.id !== LOTTERY_SERVICE && journeyNeedsAdvisor(visaSession) ? changeStage("decision") : setChooser(true)} /></div>}
+        {stage === "platform" && <div className={s.closingConcept}><ContractClosingConcept key={service.id} autoPlay service={service} film={platformFilm} displayName={visaSession?.displayName} priority={visaSession?.priority} asylum={visaSession?.asylum} hearing={visaSession?.hearing} eligible={visaSession?.eligible} preparedVoice={closingVoice} skipFilm={process.env.NODE_ENV !== "production" && previewClosing} evaluationSaved={kept} reference={visaSession?.externalRef ? publicRef(visaSession.externalRef) : null} onContract={service.id === LOTTERY_SERVICE ? () => setChooser(true) : closingNeedsPerson ? () => changeStage("decision") : undefined} /></div>}
 
         {/* El bot termina en la ficha: datos, código y firma en ContyGo (lib/contygo-api). */}
         {/* The chat's verdict is for the service it asked about; another variant is evaluated by contygo when contracting. */}
-        {stage === "decision" && <ContractCheckout key={contractService.id} via="ficha-web" service={contractService} displayName={visaSession?.displayName} phone={visaSession?.phone} email={visaSession?.email} answers={contract?.answers ?? visaSession?.answers} eligible={contractService.id === service.id ? visaSession?.eligible ?? null : null} externalRef={visaSession?.externalRef} priority={visaSession?.priority} asylum={visaSession?.asylum} hearing={visaSession?.hearing} voice={closingVoice} onChangeService={variants.length > 1 && visaSession?.eligible !== false ? () => setPicker(true) : undefined} />}
+        {stage === "decision" && <ContractCheckout key={contractService.id} via="ficha-web" service={contractService} displayName={visaSession?.displayName} phone={visaSession?.phone} email={visaSession?.email} seed={visaSession?.contact} answers={contract?.answers ?? visaSession?.answers} eligible={contractService.id === service.id ? visaSession?.eligible ?? null : null} externalRef={visaSession?.externalRef} priority={visaSession?.priority} asylum={visaSession?.asylum} hearing={visaSession?.hearing} voice={closingVoice} onChangeService={variants.length > 1 && visaSession?.eligible !== false ? () => setPicker(true) : undefined} />}
 
         {stage === "decision" && !immersive && <>
           <div className={s.decisionGrid}>
@@ -479,12 +502,9 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
       <div className={s.footerMeta}>{stageIndex > 0 ? <button className={s.back} type="button" onClick={() => changeStage(stages[stageIndex - 1].id)}><Arrow back />Volver</button> : <span className={s.atYourPace}>A tu ritmo.</span>}<span className={s.stepCount}>{String(stageIndex + (isVisa ? 2 : 1)).padStart(2, "0")} / {isVisa ? "04" : "03"}</span></div>
       {stage === "decision" ? <div className={s.decisionActions}><a className={s.whatsapp} href={whatsappUrl} target="_blank" rel="noopener noreferrer">Hablar con un agente <Arrow /></a><a className={s.primary} href={contractUrl} target="_blank" rel="noopener noreferrer">{isEvaluation ? "Continuar con mi evaluación" : "Ir a mi contrato"}<Arrow /></a></div> : <button type="button" className={s.primary} onClick={() => changeStage(stage === "service" ? "platform" : "decision")}>{stage === "service" ? "Ver cómo funciona ContyGo" : "Ver opciones para empezar"}<Arrow /></button>}
     </footer>}
-    {chooser && <ContractModeChooser serviceName={isVisa ? "Visa Juvenil" : service.name} copy={service.id === LOTTERY_SERVICE ? LOTTERY_WAYS : undefined}
-      advisorHref={crmWaLink(service.id === LOTTERY_SERVICE
-        ? whatsappLotteryMessage(visaSession?.displayName, visaSession?.externalRef ? publicRef(visaSession.externalRef) : null)
-        : whatsappAdvisorContractMessage(isVisa ? "Visa Juvenil" : service.name, visaSession?.displayName, visaSession?.externalRef ? publicRef(visaSession.externalRef) : null))}
-      onSelf={() => { setChooser(false); if (service.id === LOTTERY_SERVICE) return; if (variants.length > 1) setPicker(true); else changeStage("decision"); }}
-      onAdvisor={() => setChooser(false)} onClose={() => setChooser(false)} />}
+    {chooser && service.id === LOTTERY_SERVICE && <ContractModeChooser serviceName={service.name} copy={LOTTERY_WAYS}
+      advisorHref={crmWaLink(whatsappLotteryMessage(visaSession?.displayName, visaSession?.externalRef ? publicRef(visaSession.externalRef) : null))}
+      onSelf={() => setChooser(false)} onAdvisor={() => setChooser(false)} onClose={() => setChooser(false)} />}
     {picker && <ServiceVariantPicker variants={variants} answers={visaSession?.answers} current={stage === "decision" ? contractService.id : undefined} onClose={() => setPicker(false)} onChoose={(chosen, answers) => { setContract({ service: chosen, answers }); setPicker(false); changeStage("decision"); }} />}
   </dialog>;
 }

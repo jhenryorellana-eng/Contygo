@@ -80,9 +80,9 @@ export default function ServiceRoute({ serviceName, art, family, filmSeconds, fi
     lottery
       ? { key: "process", title: "Inscripción", text: "El formulario oficial", seconds: processSeconds, icon: "plan" }
       : { key: "process", title: "Propuesta", text: "Plan, honorarios y pagos", seconds: processSeconds, icon: "plan" },
-    lottery
-      ? { key: "contract", title: "Tu camino", text: "Gratis o con ContyGo", seconds: 60, icon: "route" }
-      : { key: "contract", title: "Contrato", text: "Firma electrónica", seconds: 180, icon: "sign" },
+    // 09-12-2026 · Links separados: this link is the video and its evaluation; the contract is another link, so the route
+    // no longer ends in «Contrato». Only the lottery keeps its last stop.
+    ...(lottery ? [{ key: "contract", title: "Tu camino", text: "Gratis o con ContyGo", seconds: 60, icon: "route" as const }] : []),
   ];
   const total = Math.round(stages.reduce((sum, stage) => sum + stage.seconds, 0) / 60);
   // The road between the stages: one gentle wave per stretch, from the centre of each stage to the next.

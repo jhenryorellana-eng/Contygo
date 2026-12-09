@@ -17,9 +17,6 @@ export const DOUBTS_BUDGET_S = 135;
 /** Seconds since the call began, as the browser sends them: a whole number from 0 to an hour, or 0. */
 export const readElapsed = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? Math.min(3600, Math.max(0, Math.floor(value))) : 0;
 
-/** Said the moment an answer goes, like a person on a call, while the assistant works out the reply. Recorded ahead
-    (scripts/prepare-visa-live-voice.cjs llamada) so they sound at once: generated, they arrived with the reply. */
-export const CALL_FILLERS = ["A ver…", "Mmm, déjame ver.", "Un momento."];
 
 /* Lo que dice el asistente al terminar las preguntas y después de cada duda. La pantalla lo muestra y el servidor le
    pone voz en la misma respuesta (lib/agent/voiced-reply.ts): los dos lo arman aquí, con los mismos segundos. */

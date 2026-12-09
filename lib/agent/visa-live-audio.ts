@@ -14,7 +14,7 @@ export function preconnectLiveSpeech(ai: GoogleGenAI) {
     config: {
       responseModalities: [Modality.AUDIO],
       outputAudioTranscription: {},
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VISA_LIVE_VOICE } } },
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: process.env.GEMINI_CALL_VOICE || VISA_LIVE_VOICE } }, languageCode: "es-419" },
       systemInstruction: VISA_LIVE_INSTRUCTION,
     },
     callbacks: {
@@ -65,7 +65,7 @@ export function preconnectLiveSpeech(ai: GoogleGenAI) {
         onMessage = message => {
           if (closed) return;
           const content = message.serverContent;
-          // 3.8 can deliver multiple parts in one message. Never use only parts[0].
+          // The model can deliver multiple parts in one message. Never use only parts[0].
           for (const part of content?.modelTurn?.parts ?? []) {
             if (!part.inlineData?.data || part.thought) continue;
             const { data, mimeType } = part.inlineData;

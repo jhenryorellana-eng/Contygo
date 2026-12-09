@@ -5,7 +5,8 @@ import { AJUSTE_ESTATUS_VIDEO, AJUSTE_ESTATUS_VIDEO_2, APELACION_VIDEO, APELACIO
 /** New films only; retained category artwork remains until its visual pilot is ready.
  * null means the owner has not supplied the Grok export. */
 /** onScreenText: `captions` is on-screen text for a film without narration (no subtitles toggle). */
-export type RebuildFilm = { src: string | null; poster: string; captions?: string; onScreenText?: boolean; duration: number; provisional?: boolean };
+/** endAt: the second where the film ends for the person, before its real end (the second films' recorded invitation). */
+export type RebuildFilm = { src: string | null; poster: string; captions?: string; onScreenText?: boolean; duration: number; provisional?: boolean; endAt?: number };
 export const REBUILD_ASSET_ROOT = "/contygo/rebuild-v4";
 export const REBUILD_HERO = { poster: `${REBUILD_ASSET_ROOT}/hero.png`, video: null as string | null };
 export const REBUILD_CATEGORIES: Record<ContygoCategory, { poster: string; video: string | null; label: string; headline: string; description: string }> = {
@@ -48,10 +49,33 @@ export function getRebuildServiceFilm(id: string): RebuildFilm {
   const presentation = getServicePresentation(id);
   return { src: REBUILD_SERVICE_FILMS[id] ?? presentation?.src ?? null, poster: presentation?.poster ?? REBUILD_CATEGORIES[service?.category ?? "familia"].poster, duration: 0 };
 }
+/* 09-12-2026 · Links separados: el vídeo con su evaluación es un link y el contrato otro, y el dueño pidió que al final de
+   los vídeos «ya no salga el tema del contrato». Cada vídeo 2 técnico termina con una escena grabada que dice «Ahora elige
+   cómo seguir: crea tu contrato tú mismo, en minutos, o pide ayuda a uno de nuestros asesores». El vídeo no se vuelve a
+   montar: aquí está el segundo en que esa escena empieza a aparecer, menos un cuadro (medido cuadro a cuadro sobre cada
+   archivo de 720p; la frase anterior ya terminó entre 0,2 y 0,45 s antes), y la guía da el vídeo por terminado ahí. Si un vídeo se rehace, su segundo se mide otra vez; sin entrada, el
+   vídeo se ve hasta su final. La Lotería (oculta) conserva su cierre. */
+export const PLATFORM_FILM_ENDS: Record<string, number> = {
+  "apelacion": 103.2,
+  "asilo": 122.95,
+  "cambio-corte": 95.39,
+  "evaluacion-asilo": 75.34,
+  "i-360": 128.07,
+  "i-485": 129.91,
+  "impuestos": 100.64,
+  "itin": 89.14,
+  "llc": 92.55,
+  "permiso-de-trabajo": 122.69,
+  "preparacion-audiencia": 112.39,
+  "reapertura": 110.93,
+  "reforzar-asilo": 120.14,
+  "visa-juvenil": 141.08,
+};
+
 export function getRebuildPlatformFilm(id: string): RebuildFilm {
   // The technical second film (26-10-2026) replaces the older one wherever it exists.
   const tech = TECH_PLATFORM_FILMS[id];
-  if (tech) return { ...tech };
+  if (tech) return { ...tech, ...(PLATFORM_FILM_ENDS[id] ? { endAt: PLATFORM_FILM_ENDS[id], duration: PLATFORM_FILM_ENDS[id] } : {}) };
   if (id === "visa-juvenil") return { ...VISA_JUVENIL_VIDEO_2, src: REBUILD_PLATFORM_FILMS[id] };
   if (id === "i-485") return { ...AJUSTE_ESTATUS_VIDEO_2, src: REBUILD_PLATFORM_FILMS[id] };
   if (id === "reforzar-asilo") return { ...REFORZAMIENTO_ASILO_VIDEO_2, src: REBUILD_PLATFORM_FILMS[id] };

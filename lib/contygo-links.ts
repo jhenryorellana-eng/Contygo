@@ -15,6 +15,8 @@ import { LANDING_NEEDS } from "@/lib/agent/landing-chat-ui";
 import type { PayWay, PeoplePrice } from "@/lib/contygo-api/payment-options";
 import { REQUIREMENTS, type Requirements } from "@/lib/contygo-requisitos";
 import { isBookedWithHenry } from "@/lib/contygo-citas";
+import { getRebuildServiceFilm } from "@/lib/contygo-rebuild-media";
+import { CHAT_WORD } from "@/lib/contygo-api/messages";
 
 export const LINKS_HOST = "landing.contygo.app";
 /** The day the Club's prices were read on club.contygo.app. */
@@ -29,6 +31,14 @@ export type LinkItem = {
   name: string;
   /** Without protocol, as it is read and typed: landing.contygo.app/permiso. */
   url: string;
+  /** A catalogue service has two links since 09-12-2026 (the owner: «que la sección de /links tenga 2 links»): `url` is its
+   *  guide — the video and the evaluation — and this one goes straight to its contract, with the assistant that fills it
+   *  (landing.contygo.app/contrato/permiso). Absent where there is no contract to make (Preparación de Audiencia). */
+  contractUrl?: string;
+  /** The line before the contract link in the message for the client. */
+  contractSay?: string;
+  /** The line after the guide's link, for a service with a contract link: come back to this chat and write «Listo». */
+  back?: string;
   art: string;
   about: string;
   /** A catalogue service: its price comes live, by this slug. */
@@ -49,7 +59,27 @@ export type LinkItem = {
 };
 export type LinkSection = { id: string; chip: string; title: string; note: string; items: LinkItem[] };
 
-const CONTRACT = "Míralo y haz tu contrato aquí:";
+/* The two links follow one flow, the same with an advisor or with the bot of the social networks (09-12-2026, the owner:
+   «de ahí sacará la información tanto el bot como el asesor»):
+   1 · the guide's link is sent — its film (when the service has one) and the questions that review the case;
+   2 · when the person ends, the page asks them to go back to the chat and write «Listo»;
+   3 · then the contract's link is sent: the assistant already has what they answered, on the same phone. */
+const GUIDE = "Mira el video y responde las preguntas de tu caso aquí:", GUIDE_NO_FILM = "Conoce el servicio y responde las preguntas de tu caso aquí:";
+/** After the guide's link: where to come back, and the word that asks for the contract link. */
+export const LINK_BACK = `Cuando termines, vuelve a este chat y escribe *${CHAT_WORD}*.`;
+/** The contract's link: the assistant that fills it with the client. «En este mismo teléfono» is what lets it recognise the
+ *  evaluation; it promises nothing about that (another browser asks the contract's questions again), and it reads well
+ *  too for who already decided and skipped the video. */
+const CONTRACT = "Haz tu contrato aquí, en este mismo teléfono. La asistente te acompaña paso a paso hasta la firma:";
+/** How the two links are used, for whoever sends them: an advisor, or the bot (pasted into what it knows). */
+export const LINKS_FLOW = [
+  "Cómo se usan los dos links de un servicio (igual con un asesor o con el bot):",
+  "1. Se envía el link «Video y evaluación»: el cliente ve el video y responde las preguntas de su caso.",
+  `2. Al terminar, la página le pide volver a este chat y escribir «${CHAT_WORD}».`,
+  `3. Cuando el cliente escribe «${CHAT_WORD}», se le envía el link «Contrato directo» del mismo servicio. Si lo abre en el mismo teléfono y desde este mismo chat, la asistente reconoce su evaluación y pasa directo al contrato; si no, le hace solo las preguntas que el contrato necesita.`,
+  "A quien ya decidió y no necesita el video se le puede enviar de una vez el link «Contrato directo».",
+  "Lo que tiene un solo link (por ejemplo, la Preparación de Audiencia, que se reserva con Henry) se envía tal cual.",
+].join("\n");
 /** Preparación de Audiencia (08-12-2026): no contract — its link opens the two hearings, and from there Henry's calendar. */
 const BOOK = "Elige tu audiencia y reserva tu hora con Henry aquí:";
 /** The same three the assistant offers first (LANDING_NEEDS): one source for «más pedido». */
@@ -59,7 +89,10 @@ const TOP_IDS = new Set(LANDING_NEEDS.filter(need => need.top).map(need => need.
 const service = (id: string, path: string, art: string, name: string, about: string): LinkItem => {
   const found = CONTYGO_SERVICES.find(item => item.id === id);
   if (!found) throw new Error(`contygo-links: no service «${id}» in the catalogue`);
-  return { key: id, name, url: `${LINKS_HOST}/${path}`, art, about, slug: found.slug, top: TOP_IDS.has(id), say: isBookedWithHenry(id) ? BOOK : CONTRACT, who: found.audience, includes: found.includes, mind: found.exclusions, requirements: REQUIREMENTS[id] };
+  const booked = isBookedWithHenry(id);
+  return { key: id, name, url: `${LINKS_HOST}/${path}`, art, about, slug: found.slug, top: TOP_IDS.has(id), say: booked ? BOOK : getRebuildServiceFilm(id).src ? GUIDE : GUIDE_NO_FILM,
+    ...(booked ? {} : { contractUrl: `${LINKS_HOST}/contrato/${path}`, contractSay: CONTRACT, back: LINK_BACK }),
+    who: found.audience, includes: found.includes, mind: found.exclusions, requirements: REQUIREMENTS[id] };
 };
 
 export const LINK_SECTIONS: readonly LinkSection[] = [
@@ -106,9 +139,10 @@ export const waysLine = (plan: LinkPlan) => (plan.ways ?? []).map(way => lower(w
 /** Every package is paid at once, and the platform says so (no published way = not known, not «one payment»). */
 export const paidAtOnce = (plans: LinkPlan[] | null | undefined) => Boolean(plans?.length && plans.every(plan => plan.ways?.length && plan.ways.every(way => way.single)));
 
-/** «Copiar mensaje»: the name, the price with how it is paid, and the link. */
-export function linkMessage(item: LinkItem, plans: LinkPlan[] | null | undefined) {
-  const head = `*${clean(item.name)}*\n`, tail = `${item.say}\nhttps://${item.url}`;
+/** «Copiar mensaje»: the name, the price with how it is paid, and the link — the guide's, or the contract's (`to`). */
+export function linkMessage(item: LinkItem, plans: LinkPlan[] | null | undefined, to: "guide" | "contract" = "guide") {
+  const contract = to === "contract" && item.contractUrl;
+  const head = `*${clean(item.name)}*\n`, tail = contract ? `${item.contractSay}\nhttps://${item.contractUrl}` : `${item.say}\nhttps://${item.url}${item.back ? `\n${item.back}` : ""}`;
   if (!plans?.length) return head + tail;
   if (plans.length > 1) return `${head}Precio: desde ${amount(plans[0])} (${each(plans)})${paidAtOnce(plans) ? ". Pago único" : ""}\n${tail}`;
   const [plan] = plans, ways = plan.ways ?? [];
@@ -116,12 +150,13 @@ export function linkMessage(item: LinkItem, plans: LinkPlan[] | null | undefined
   return `${head}Precio: ${amount(plan)}${pay}\n${tail}`;
 }
 
-/** A service in «Copiar toda la carta». */
+/** A service in «Copiar toda la carta»: with its two links, each named, when it has a contract link. */
 export function linkLine(item: LinkItem, plans: LinkPlan[] | null | undefined) {
-  if (!plans?.length) return `${clean(item.name)}\nhttps://${item.url}`;
+  const links = item.contractUrl ? `Video y evaluación: https://${item.url}\nContrato directo: https://${item.contractUrl}` : `https://${item.url}`;
+  if (!plans?.length) return `${clean(item.name)}\n${links}`;
   const one = plans.length === 1 ? plans[0] : null;
   const pay = paidAtOnce(plans) ? " (pago único)" : one?.ways?.length ? ` (${one.ways.length > 1 ? "formas de pago" : "en partes"}: ${waysLine(one)})` : "";
-  return `${clean(item.name)}: ${one ? amount(one) : each(plans)}${pay}\nhttps://${item.url}`;
+  return `${clean(item.name)}: ${one ? amount(one) : each(plans)}${pay}\n${links}`;
 }
 
 /**

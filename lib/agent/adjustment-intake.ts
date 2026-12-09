@@ -118,7 +118,7 @@ const gapLabel = (months: number) => months <= 1 ? "solo un mes" : `solo ${month
 
 /** Lo último antes del segundo vídeo: invita a contratar o recomienda el contrato previo, según cómo esté la fecha. */
 export const ADJUSTMENT_FINISH: Readonly<Record<"current" | "near" | "far" | "date" | "bulletin", string>> = {
-  current: "¡Listo! La fecha de prioridad del menor está vigente: ya puede presentar su ajuste de estatus. Te invito a hacer tu contrato con nosotros; en el siguiente vídeo te mostramos cómo te acompañamos.",
+  current: "¡Listo! La fecha de prioridad del menor está vigente: ya puede presentar su ajuste de estatus. En el siguiente vídeo te mostramos cómo te acompañamos.",
   near: "¡Listo! Tu fecha está muy cerca, y este es el momento de adelantarte: con el contrato previo aseguras tu lugar y tendrás todo listo para presentar en cuanto llegue. En el siguiente vídeo te contamos sus garantías y la oferta.",
   far: "¡Listo! Tu fecha aún está en el futuro, pero no tienes que esperar con las manos vacías: con el contrato previo aseguras hoy tu lugar. En el siguiente vídeo te contamos sus garantías y la oferta.",
   date: "¡Listo! Con la fecha de prioridad del I-797 sabremos si el menor ya puede presentar. Mientras tanto, te recomendamos asegurar tu lugar con el contrato previo. En el siguiente vídeo te contamos sus garantías y la oferta.",
@@ -265,7 +265,7 @@ export function adjustmentGuidance(verdict: PriorityVerdict, bulletin: Eb4Bullet
   const base = `Según la tabla que USCIS indica para presentar el ajuste en ${monthLabel(bulletin.month)} (${chartName(bulletin)} del boletín de visas), ${rule(column, verdict.country)}.`;
   if (verdict.status === "current") return {
     status: "potential", title: "La fecha de prioridad del menor está vigente",
-    detail: [base, "Con tus respuestas, puedes preparar tu contrato al final del recorrido.", ...notices, legal].join(" "), sources,
+    detail: [base, "Con tus respuestas, puedes seguir adelante con este trámite en línea.", ...notices, legal].join(" "), sources,
   };
   const moves = "El boletín se publica cada mes y puede avanzar, detenerse o retroceder.";
   if (verdict.status === "waiting" && verdict.near) return {

@@ -179,7 +179,7 @@ export function asylumOutcome(verdict: AsylumVerdict, result: EligibilityResult 
   return { kind, track: verdict.track, scope: verdict.scope, hearing: verdict.hearing, date: verdict.date, deadline: verdict.deadline, advisor: kind !== "time", appeal: kind === "late" && verdict.track === "defensivo" };
 }
 
-const INVITE = "Te invito a hacer tu contrato con nosotros; en el siguiente vídeo te mostramos cómo te acompañamos.";
+const INVITE = "En el siguiente vídeo te mostramos cómo te acompañamos.";
 const NEXT_VIDEO = "En el siguiente vídeo te mostramos cómo te acompañamos.";
 const CONGRATS = "¡Felicitaciones! Todavía tienes tiempo de presentar tu reforzamiento de asilo";
 
@@ -191,7 +191,7 @@ export function asylumFinish(outcome: AsylumOutcome) {
     : `Tu audiencia final es el ${dayLabel(date!)}, y las pruebas solo se reciben hasta 30 días antes: ya no hay tiempo de presentar el reforzamiento. Un asesor revisará tu caso contigo por WhatsApp. Si el juez niega tu asilo, el plazo para apelar es corto, y con nuestra Apelación te acompañamos.`;
   if (kind === "soon") return `Todavía tienes tiempo antes de tu audiencia final, pero tu próxima audiencia es en pocos días. Un asesor revisará tu caso contigo por WhatsApp para empezar cuanto antes. ${NEXT_VIDEO}`;
   const rule = track === "afirmativo" ? "USCIS recibe las pruebas hasta 14 días antes de tu entrevista" : "las pruebas se pueden entregar hasta 30 días antes de tu audiencia final";
-  if (kind === "nodate") return `${CONGRATS}: ${rule}. Como aún no tienes fecha, un asesor preparará tu contrato contigo por WhatsApp. ${NEXT_VIDEO}`;
+  if (kind === "nodate") return `${CONGRATS}: ${rule}. Como aún no tienes fecha, un asesor seguirá contigo por WhatsApp. ${NEXT_VIDEO}`;
   return `${CONGRATS}: ${rule}${deadline ? `, es decir, hasta el ${dayLabel(deadline)}` : ""}. ${INVITE}`;
 }
 
@@ -200,7 +200,7 @@ const COURT_RULE = "Según el manual de las cortes de inmigración, para la audi
 const JUDGE_RULE = "Si estás detenido o el juez fijó otro plazo, vale el que indique el juez.";
 const USCIS_RULE = "Según USCIS, desde el 21 de agosto de 2026 todas las pruebas se entregan a la oficina de asilo 14 días antes de la entrevista; las que lleguen después pueden no incluirse o la entrevista puede reprogramarse.";
 const APPEAL_RULE = "Si el juez niega el asilo, la apelación ante la BIA se presenta dentro de los 30 días siguientes a su decisión, o de 10 si lo niega por una de las causas de la sección 208(a)(2)(A)-(C) de la ley, como el plazo de un año.";
-const CONTRACT = "Con tus respuestas, puedes preparar tu contrato al final del recorrido.";
+const CONTRACT = "Con tus respuestas, puedes seguir adelante con este trámite en línea.";
 const ADVISOR = "Un asesor revisa tu caso contigo por WhatsApp.";
 
 /** Orientación del final («Ver mi orientación inicial»): el plazo que aplica, sus fuentes y el siguiente paso. */

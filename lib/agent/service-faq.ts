@@ -12,8 +12,8 @@ export interface Faq { question: string; answer: string }
 export const GENERAL_FACTS: readonly string[] = [
   // lib/legal/*.ts, docs/contygo-contratacion-api.md («ContyGo, marca de USA LATINO PRIME LLC»).
   "ContyGo es una plataforma de trámites migratorios, marca de USA LATINO PRIME LLC. No es un bufete de abogados: prepara los documentos y acompaña el proceso; no da representación legal ni garantiza el resultado del caso.",
-  // ServiceCinemaDialog + ContractModeChooser (20-10-2026).
-  "Para contratar, al final de la guía se toca «Revisar mi contrato» y se elige: crear el contrato por uno mismo o con un asesor por WhatsApp.",
+  // 09-12-2026 · Links separados (closingSpeech, contygo-links): el vídeo con su evaluación es un link y el contrato otro.
+  "Para contratar hay un enlace de contrato por servicio, donde la asistente llena el contrato con la persona, por voz o por escrito, hasta la firma. Quien recibió el enlace del vídeo por un chat (de un asesor o del asistente de las redes) vuelve a ese chat al terminar su evaluación, escribe «Listo», y ahí recibe el enlace de su contrato.",
   // ContractCheckout: pasos de la ficha, código de 6 dígitos, firma y app.
   "Por uno mismo, el contrato pide nombre, contacto (correo y teléfono de EE. UU.), dirección, las personas del expediente y el paquete. Llega un código de 6 dígitos al correo, vale 15 minutos, y después se firma en línea. El enlace para firmar vale 14 días y también llega por correo.",
   "Después de firmar, el caso se sigue en la app de ContyGo, entrando con el correo.",

@@ -249,12 +249,18 @@ test('cierre del segundo vídeo: va de la mano con lo que dijo el agente', () =>
   assert.equal(variant({ status: 'unknown', previo: true }), 'unknown');
   assert.equal(variant({ status: 'waiting', near: true, previo: false }), null, 'con otro reparo, el cierre general');
   assert.equal(closing.closingVariant('visa-juvenil', { status: 'current', previo: false }), null);
-  assert.match(closing.closingScript('Ana', 'i-485', 'current'), /^Ana, tu próximo paso.*Tu fecha ya está vigente.*Toca Revisar mi contrato/);
-  assert.match(closing.closingScript('', 'i-485', 'near'), /Tu fecha está muy cerca.*contrato previo.*Toca Revisar mi contrato/, 'el vídeo 2 termina con «Toca "Revisar mi contrato"»');
-  assert.match(closing.closingScript('', 'i-485', 'far'), /Tu fecha aún está por llegar.*contrato previo.*Toca Revisar mi contrato/);
+  // 09-12-2026 · Links separados: el cierre dice lo que el agente dijo de la fecha y manda de vuelta al chat; del
+  // contrato (y del contrato previo) ya no habla: eso es el otro link.
+  assert.match(closing.closingScript('Ana', 'i-485', 'current'), /^Ana, ya terminaste tu evaluación\. Tu fecha ya está vigente\..*vuelve al chat.*escribe Listo\./);
+  assert.match(closing.closingScript('', 'i-485', 'near'), /^Ya terminaste tu evaluación\. Tu fecha está muy cerca\..*escribe Listo\./);
+  assert.match(closing.closingScript('', 'i-485', 'far'), /Tu fecha aún está por llegar.*escribe Listo\./);
+  for (const variant of ['current', 'near', 'far', 'unknown']) assert.doesNotMatch(closing.closingScript('Ana', 'i-485', variant), /contrato|Toca /i, variant);
   const media = require('../lib/contygo-rebuild-media.ts');
   const tech = require('../lib/contygo-video2.ts').TECH_PLATFORM_FILMS['i-485']; // el vídeo 2 técnico (26-10-2026)
-  assert.deepEqual([media.getRebuildPlatformFilm('i-485').src, media.getRebuildPlatformFilm('i-485').duration], [tech.src, tech.duration]);
+  // El vídeo es el mismo archivo; la guía lo termina antes de su escena grabada «crea tu contrato tú mismo».
+  const film = media.getRebuildPlatformFilm('i-485');
+  assert.deepEqual([film.src, film.endAt, film.duration], [tech.src, media.PLATFORM_FILM_ENDS['i-485'], media.PLATFORM_FILM_ENDS['i-485']]);
+  assert.ok(film.endAt < tech.duration);
   assert.equal(media.getRebuildPlatformFilm('i-485').provisional, undefined, 'ya no es el clip provisional');
   assert.equal(closing.closingScript('', 'visa-juvenil'), closing.closingScript('', 'visa-juvenil', null), 'los demás servicios no cambian');
 });
@@ -274,7 +280,7 @@ test('ajuste: «No la tengo a mano» dice dónde buscarla; con otro reparo de co
   assert.equal(blocked.priority.previo, false);
   assert.equal(blocked.guidance.title, 'Revisemos tu caso con más detalle');
   // El agente lo dice (no «¡Listo!») y el cierre no invita a «Revisar mi contrato» con la fecha vigente (13-10-2026).
-  assert.match(blocked.message, /^Gracias por responder\. .*Antes de contratar, un asesor revisa tu caso contigo por WhatsApp\./);
+  assert.match(blocked.message, /^Gracias por responder\. .*Antes de seguir, un asesor revisa tu caso contigo por WhatsApp\./);
   const closing = require('../components/contygo/juvenil/closingSpeech.ts');
   assert.equal(closing.closingVariant('i-485', blocked.priority, null, null, blocked.eligible), 'asesor');
   assert.equal(closing.closingAction('i-485', 'asesor'), 'Hablar con un asesor');

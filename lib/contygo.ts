@@ -1,5 +1,6 @@
 import type { Tone } from "./types";
 import { CONTYGO_SERVICES } from "@/lib/contygo-catalog";
+import { isBookedWithHenry } from "@/lib/contygo-citas";
 
 export const CONTYGO_URL = "https://contygo.app/";
 
@@ -14,6 +15,16 @@ export function getServicePresentationUrl(serviceId: string): string | null {
 export function getServiceGuideUrl(serviceId: string): string | null {
   const service = CONTYGO_SERVICES.find(item => item.id === serviceId);
   return service ? `/${service.legacySlug ?? service.slug}` : null;
+}
+
+/**
+ * The service's CONTRACT link (/contrato/<servicio>, 09-12-2026): the owner split each service in two links — its guide
+ * (the video and the evaluation) and this one, where the assistant fills the contract with the person, fixed on the
+ * service. None for a service hidden from the site, nor for the one that is booked with Henry instead of contracted.
+ */
+export function getServiceContractUrl(serviceId: string): string | null {
+  const service = CONTYGO_SERVICES.find(item => item.id === serviceId);
+  return service && !service.hidden && !isBookedWithHenry(service.id) ? `/contrato/${service.legacySlug ?? service.slug}` : null;
 }
 
 /** Public detail page: ContyGo handles account, plan, signature and payment. */

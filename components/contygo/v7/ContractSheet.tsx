@@ -30,8 +30,10 @@ export function sheetRows(service: string, data: SheetData | null) {
   ];
 }
 
-export default function ContractSheet({ service, data, example, compact }: { service: string; data: SheetData | null; /** The landing's showpiece: example data, marked as such. */ example?: boolean; /** One line that opens (a phone). */ compact?: boolean }) {
-  const rows = sheetRows(service, data), filled = rows.filter(row => row.done).length, signed = data?.stage === "done";
+export default function ContractSheet({ service, data, example, compact, only }: { service: string; data: SheetData | null; /** The landing's showpiece: example data, marked as such. */ example?: boolean; /** One line that opens (a phone). */ compact?: boolean; /** Only the first lines: during the live call the assistant fills the person's data, not yet the plan, the code or the signature. */ only?: number }) {
+  const rows = sheetRows(service, data).slice(0, only), filled = rows.filter(row => row.done).length, signed = data?.stage === "done";
+  // The whole sheet counts every line but the signature; a shortened one counts the lines it shows.
+  const total = only ? rows.length : rows.length - 1;
   const body = <>
     <ol className={c.rows}>{rows.map(row => <li key={row.label} data-done={row.done || undefined} data-has={row.value ? "" : undefined}>
       <i aria-hidden="true">{row.done && <Tick />}</i>
@@ -42,8 +44,8 @@ export default function ContractSheet({ service, data, example, compact }: { ser
     {signed && <span className={c.seal} aria-hidden="true"><Tick /></span>}
     {data?.caseNumber && <p className={c.caseNumber}>Caso <b>{data.caseNumber}</b></p>}
   </>;
-  const head = <><span className={c.title}><strong>Tu contrato</strong><small>{example ? "Ejemplo" : signed ? "Listo para firmar" : `${filled} de ${rows.length - 1} datos`}</small></span>
-    <span className={c.meter} style={{ "--fill": Math.min(1, filled / (rows.length - 1)) } as CSSProperties} aria-hidden="true"><i /></span></>;
+  const head = <><span className={c.title}><strong>Tu contrato</strong><small>{example ? "Ejemplo" : signed ? "Listo para firmar" : `${filled} de ${total} datos`}</small></span>
+    <span className={c.meter} style={{ "--fill": Math.min(1, filled / total) } as CSSProperties} aria-hidden="true"><i /></span></>;
   return compact
     ? <details className={c.sheet} data-compact data-signed={signed || undefined}><summary>{head}<span className={c.chevron} aria-hidden="true" /></summary>{body}</details>
     : <div className={c.sheet} data-signed={signed || undefined} data-example={example || undefined} aria-label={example ? "Ejemplo de un contrato llenándose" : "Tu contrato, con lo que llevas"} role="group"><div className={c.head}>{head}</div>{body}</div>;

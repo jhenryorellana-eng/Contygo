@@ -98,14 +98,13 @@ test('las dudas: la respuesta y «¿Tienes otra duda?», o el aviso de tiempo pa
   assert.equal(data.speech, 'Perfecto, sigamos.');
 });
 
-test('lo grabado de antemano no se genera: la respuesta va sola y la sesión se suelta', async () => {
+test('ya no hay nada grabado de antemano: una frase que antes venía de un archivo se dice con la voz, como cualquier otra', async () => {
   modelReply = { heard: 'no', reply: INTAKE_VOICE_SCRIPTS[1], covered: true, done: true };
-  const response = await doubtRoute.POST(b.request('/api/agent/service-doubt', { serviceId: 'apelacion', question: 'no', elapsed: 40 }, voiced));
-  assert.match(response.headers.get('content-type'), /application\/json/);
-  assert.equal((await response.json()).speech, INTAKE_VOICE_SCRIPTS[1]);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(live.closes, 1, 'la sesión conectada de antemano se cierra');
-  assert.equal(live.sent.length, 0);
+  const { data, voice } = await readAll(await doubtRoute.POST(b.request('/api/agent/service-doubt', { serviceId: 'apelacion', question: 'no', elapsed: 40 }, voiced)));
+  assert.equal(data.speech, INTAKE_VOICE_SCRIPTS[1]);
+  assert.equal(JSON.parse(live.sent[0].turns[0].parts[0].text).texto_a_leer, INTAKE_VOICE_SCRIPTS[1]);
+  assert.deepEqual(voice, ['audio', 'done']);
+  assert.equal(live.closes, 1);
 });
 
 test('si la voz no conecta, el turno llega igual y su voz avisa del error (el navegador la pide aparte)', async () => {

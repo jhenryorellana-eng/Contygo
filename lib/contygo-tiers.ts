@@ -55,7 +55,7 @@ export const TIER_BLURBS: Readonly<Record<string, string>> = {
   "cambio-corte": "Si te mudaste: pide pasar tu caso a otra corte.",
   apelacion: "Para apelar la decisión del juez.",
   "reforzar-asilo": "Ordena las pruebas de un asilo ya presentado.",
-  "preparacion-audiencia": "45 minutos con Henry para saber qué esperar.",
+  "preparacion-audiencia": "Una sesión con Henry para saber qué esperar.",
   "i-485": "La residencia del menor con I-360 aprobado.",
   asilo: "Tu solicitud, tu declaración y tus pruebas.",
   reapertura: "Si faltaste a tu audiencia: pide reabrir tu caso.",

@@ -617,7 +617,7 @@ export default function LandingChat({ hidden, raised, onService, launcher: door 
       if (item.kind === "refine" && !item.picked) return { text: item.need.ask ?? "", turn: item.id };
       if (item.kind === "close") return { text: `${item.ok ? "Ya puedes crear tu contrato." : "Sigamos con una persona del equipo."} ${item.detail}`, turn: item.id };
       if (item.kind === "needs") return { text: own ? `¿Seguimos con tu contrato de ${ownName}?` : "¿Vemos cuál es tu trámite? Tu contrato lo llenamos aquí mismo.", turn: item.id };
-      if (item.kind === "hearing") return { text: `${HEARING_ASK} Toca «Audiencia de mérito» y elige la tuya: la segunda, que es la preliminar, o la audiencia final, que es la individual o de méritos.`, turn: item.id };
+      if (item.kind === "hearing") return { text: `${HEARING_ASK} Elige la tuya: la segunda, que es la preliminar, o la audiencia final, que es la individual o de méritos.`, turn: item.id };
     }
     return { text: again || (own ? `Vienes por ${ownName}. Te acompaño a hacer tu contrato aquí mismo.` : `¿Qué trámite quieres resolver hoy? ${LANDING_GREETING}`), turn: 0 };
   })();
@@ -655,7 +655,7 @@ export default function LandingChat({ hidden, raised, onService, launcher: door 
       else if (item.kind === "needs") said = own ? { text: `¿Seguimos con tu contrato de ${ownName}?`, todo: "Toca «Seguir con mi contrato»." } : { text: "¿Vemos cuál es tu trámite? Tu contrato lo llenamos aquí mismo.", todo: "Toca tu trámite." };
       else if (item.kind === "video") said = { text: "Mira el vídeo aquí mismo.", todo: "Cuando termines, toca «Ya lo vi, quiero mi contrato»." };
       else if (item.kind === "close") said = { text: item.ok ? "Ya puedes crear tu contrato." : "Sigamos con una persona del equipo.", todo: item.ok ? "Toca «Llenar mi contrato aquí»." : "Toca «Hablar con una persona»." };
-      else if (item.kind === "hearing") said = { text: HEARING_ASK, todo: "Toca «Audiencia de mérito» y elige la tuya. Sigues en la agenda de Henry." };
+      else if (item.kind === "hearing") said = { text: HEARING_ASK, todo: "Elige la tuya. Sigues en la agenda de Henry." };
     }
     const offered = [items.at(-1), items.at(-2)].find((item): item is Extract<Item, { kind: "services" }> => item?.kind === "services");
     const shown = Boolean(offered);

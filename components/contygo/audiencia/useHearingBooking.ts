@@ -16,8 +16,9 @@ export function readRouteBooking(data: unknown): HearingBooking | null {
   for (const stage of HEARING_STAGES) {
     const found = data.services.find(item => isRecord(item) && item.code === stage.code);
     if (!isRecord(found) || !safeUrl(found.url)) return null;
-    const price = found.priceCents;
-    offers.push({ code: stage.code as HearingStage, url: found.url, ...(typeof price === "number" && Number.isInteger(price) && price > 0 ? { priceCents: price } : {}) });
+    const price = found.priceCents, minutes = found.minutes;
+    offers.push({ code: stage.code as HearingStage, url: found.url, ...(typeof price === "number" && Number.isInteger(price) && price > 0 ? { priceCents: price } : {}),
+      ...(typeof minutes === "number" && Number.isInteger(minutes) && minutes > 0 ? { minutes } : {}) });
   }
   return {
     open: data.open === true,

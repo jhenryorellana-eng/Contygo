@@ -111,7 +111,7 @@ export const LINK_SECTIONS: readonly LinkSection[] = [
     service("apelacion", "apelacion", "servicio-apelacion", "Apelación (BIA)", "El paquete para apelar ante la BIA cuando el juez decidió en contra."),
     service("reapertura", "reapertura", "servicio-reapertura", "Re-apertura (in absentia)", "La moción para reabrir una orden dada por no ir a la audiencia."),
     service("cambio-corte", "cambio-corte", "servicio-cambio-corte", "Cambio de Corte", "La moción para pasar el caso a otra corte después de una mudanza."),
-    service("preparacion-audiencia", "audiencia", "servicio-preparacion-audiencia", "Preparación de Audiencia", "Una sesión de 45 minutos con Henry antes de la audiencia."),
+    service("preparacion-audiencia", "audiencia", "servicio-preparacion-audiencia", "Preparación de Audiencia", "Una sesión con Henry antes de la audiencia: 45 minutos para la segunda, 60 para la final."),
   ] },
   { id: "impuestos", chip: "Impuestos y negocio", title: "Impuestos y negocio", note: "El ITIN, la declaración y la empresa propia.", items: [
     service("itin", "itin", "servicio-itin", "Número ITIN", "La solicitud del número fiscal individual ante el IRS."),

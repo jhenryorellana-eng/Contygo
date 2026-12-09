@@ -134,27 +134,23 @@ test('la ruta, sin datos de Citas (404, caída, lenta, otra cosa): 200 con los e
   assert.equal(net.calls.length, 3);
 });
 
-test('lo primero es un solo cuadro, «Audiencia de mérito»: plegado, las dos audiencias no se ven ni reciben el foco', () => {
+test('las dos audiencias se ven desde el principio, bajo «Escoge tu preparación»: no hay cuadro que tocar para desplegarlas', () => {
+  // El dueño (09-12-2026): «ahora mismo el sistema está para que el cliente dé click y despliegue el servicio, eso no
+  // debería de ser, quiero que ya esté desplegado… en vez que diga "audiencia de mérito" que diga: "Escoge tu preparación"».
   const Chooser = require('../components/contygo/audiencia/HearingChooser.tsx').default;
   const markup = renderToStaticMarkup(React.createElement(Chooser, { medium: 'audiencia' }));
-  // El cuadro es un botón que dice si está abierto y qué despliega.
-  const box = /<button [^>]*aria-expanded="false"[^>]*aria-controls="([^"]+)"[^>]*data-hearing-group=""[^>]*>(.*?)<\/button>/s.exec(markup);
-  assert.ok(box, 'el cuadro');
-  assert.ok(box[2].includes(`<strong>${citas.HEARING_GROUP}</strong>`) && box[2].includes(citas.HEARING_GROUP_HINT));
-  assert.equal(citas.HEARING_GROUP, 'Audiencia de mérito');
-  assert.ok(!markup.includes('data-open'), 'empieza plegado');
-  // Lo que despliega: las dos audiencias, fuera de la vista y del teclado hasta que se toca.
-  const fold = new RegExp(`<div id="${box[1]}"[^>]*aria-hidden="true"`).exec(markup);
-  assert.ok(fold && fold.index > box.index, 'las opciones van debajo del cuadro');
+  assert.equal(citas.HEARING_HEADING, 'Escoge tu preparación');
+  const heading = /<h3 [^>]*data-hearing-heading=""[^>]*>(.*?)<\/h3>/s.exec(markup);
+  assert.ok(heading && heading[1].endsWith(citas.HEARING_HEADING), 'el título');
+  assert.ok(!markup.includes('Audiencia de mérito') && !markup.includes('Toca para ver'), 'el cuadro de antes ya no sale');
+  // Nada que abrir: ni botón, ni pliegue, y las dos tarjetas reciben el foco como cualquier enlace.
+  assert.doesNotMatch(markup, /<button|aria-expanded|aria-hidden="true"[^>]*id=|data-open|tabindex="-1"/);
   const stages = [...markup.matchAll(/<a [^>]*data-stage="[^"]+"[^>]*>/g)].map(match => match[0]);
   assert.equal(stages.length, 2);
-  for (const link of stages) assert.match(link, /tabindex="-1"/);
-  assert.ok(stages.every(link => markup.indexOf(link) > fold.index));
+  assert.ok(stages.every(link => markup.indexOf(link) > heading.index), 'las opciones van debajo del título');
   const source = read('components/contygo/audiencia/HearingChooser.tsx'), css = read('components/contygo/audiencia/HearingChooser.module.css');
-  assert.match(source, /aria-expanded=\{open\} aria-controls=\{fold\}[^>]*onClick=\{\(\) => setOpen\(value => !value\)\}/);
-  assert.match(source, /tabIndex=\{open \? undefined : -1\}/);
-  assert.match(css, /\.fold\{display:grid;grid-template-rows:0fr;visibility:hidden/);
-  assert.match(css, /\.chooser\[data-open\] \.fold\{grid-template-rows:1fr;visibility:visible/);
+  assert.doesNotMatch(source, /useState|setOpen|aria-expanded/);
+  assert.doesNotMatch(css, /\.fold|\.group|data-open/);
 });
 
 test('el selector, sin datos: las dos audiencias en su orden, cada tarjeta entera es el enlace, y ninguna cifra', () => {
@@ -164,10 +160,11 @@ test('el selector, sin datos: las dos audiencias en su orden, cada tarjeta enter
   assert.deepEqual(links, [['segunda', citas.hearingBookingUrl('segunda')], ['tercera', citas.hearingBookingUrl('tercera')]]);
   assert.ok(!/target=/.test(markup), 'en la misma pestaña');
   assert.ok(!/Tercera audiencia|la de mérito/.test(markup), 'el nombre de antes ya no sale');
-  for (const text of ['Segunda audiencia', 'la preliminar', 'Audiencia final', 'Audiencia Individual o de Méritos', 'Repasas con Henry qué pasa ese día, ordenas tus preguntas y practicas con calma.',
-    'Recorres tu historia de principio a fin y practicas las preguntas más difíciles.', 'Elegir día y hora', 'Después eliges tu día y tu hora en la agenda de Henry y pagas por Zelle.', citas.HEARING_HELP, citas.HEARING_LEGAL]) assert.ok(markup.includes(text), text);
-  // Sin el dato de Citas no hay precio, ni minutos, ni horario.
-  assert.doesNotMatch(markup, /\$\s?\d|\d+ minutos|Próximo horario/);
+  for (const text of ['Segunda audiencia', 'la preliminar', 'Audiencia final', 'Audiencia Individual o de Méritos', 'Un error en una respuesta puede perjudicar tu caso de asilo.', 'Es la audiencia donde el juez decide tu caso.', ...citas.HEARING_STAGES.map(stage => stage.work),
+    'Elegir día y hora', 'Después eliges tu día y tu hora en la agenda de Henry y pagas por Zelle.', citas.HEARING_HELP, citas.HEARING_LEGAL]) assert.ok(markup.includes(text), text);
+  // Sin el dato de Citas no hay precio, ni minutos de la sesión, ni horario. (Los «50 minutos» de la tarjeta son de la
+  // audiencia en la corte, no de la sesión con Henry.)
+  assert.doesNotMatch(markup, /\$\s?\d|\d+ minutos con Henry|Próximo horario/);
   assert.ok(markup.includes('Una sesión con Henry por Zoom'));
   // Dentro del asistente va más apretado y marcado con su lugar.
   const inChat = renderToStaticMarkup(React.createElement(Chooser, { compact: true, medium: 'asistente-web' }));
@@ -196,7 +193,54 @@ test('los textos: el criterio del dueño (preliminar = segunda; individual o de 
   assert.deepEqual(citas.HEARING_STAGES.map(stage => stage.ordinal), ['2.ª', null], 'la final no lleva número');
   for (const line of [citas.HEARING_HELP, citas.HEARING_VOICE_LINE, ...citas.HEARING_STAGES.flatMap(stage => [stage.name, stage.nick])]) assert.doesNotMatch(line, /tercera/i, line);
   // Ni una cifra, ni una promesa, ni si alguien «califica».
-  for (const line of [citas.HEARING_ASK, citas.HEARING_GROUP, citas.HEARING_GROUP_HINT, citas.HEARING_GROUP_OPEN, citas.HEARING_HELP, citas.HEARING_LEGAL, citas.HEARING_VOICE_LINE, citas.HEARING_CHAT_LINE, ...citas.HEARING_STAGES.map(stage => stage.work)]) assert.doesNotMatch(line, /\$|\d{2,}|garantiz|califica|ganar/i, line);
+  for (const line of [citas.HEARING_ASK, citas.HEARING_HEADING, citas.HEARING_HELP, citas.HEARING_LEGAL, citas.HEARING_VOICE_LINE, citas.HEARING_CHAT_LINE]) assert.doesNotMatch(line, /\$|\d{2,}|garantiz|califica|ganar/i, line);
+  assert.doesNotMatch(citas.HEARING_VOICE_LINE, /Toca «/, 'ya no hay cuadro que tocar');
+});
+
+test('cada preparación dura lo suyo: los minutos de cada una son los que da Citas (45 la segunda, 60 la final), nunca unos propios', () => {
+  // El dueño (09-12-2026): «en la segunda audiencia son 45 minutos pero en la tercera son 60 minutos con Henry».
+  // Citas manda los minutos de cada una; su `minutes` común queda nulo cuando no duran lo mismo.
+  const each = answer({ minutes: null, services: [{ code: 'segunda', priceCents: 15000, minutes: 45 }, { code: 'tercera', priceCents: 35000, minutes: 60 }] });
+  const booking = citas.readHearingBooking(each);
+  assert.equal(booking.minutes, null);
+  assert.deepEqual(booking.services.map(offer => [offer.code, offer.priceCents, offer.minutes]), [['segunda', 15000, 45], ['tercera', 35000, 60]]);
+  assert.deepEqual(['segunda', 'tercera'].map(stage => citas.hearingMinutes(booking, stage)), [45, 60]);
+  // Como respondía Citas hasta ese día (una sola duración para las dos): vale para las dos.
+  const shared = citas.readHearingBooking(answer());
+  assert.deepEqual(['segunda', 'tercera'].map(stage => citas.hearingMinutes(shared, stage)), [45, 45]);
+  // Unos minutos que no son una duración se dejan fuera; el precio sigue en pie y no se inventa ninguna.
+  const odd = citas.readHearingBooking(answer({ minutes: null, services: [{ code: 'segunda', priceCents: 15000, minutes: '45' }, { code: 'tercera', priceCents: 35000, minutes: 100000 }] }));
+  assert.deepEqual(odd.services.map(offer => [offer.priceCents, offer.minutes]), [[15000, undefined], [35000, undefined]]);
+  assert.deepEqual(['segunda', 'tercera'].map(stage => citas.hearingMinutes(odd, stage)), [null, null]);
+  assert.deepEqual(['segunda', 'tercera'].map(stage => citas.hearingMinutes(citas.hearingLinks(), stage)), [null, null]);
+  // De la ruta al navegador llegan igual.
+  const { readRouteBooking } = require('../components/contygo/audiencia/useHearingBooking.ts');
+  const links = citas.hearingLinks().services;
+  const routed = readRouteBooking({ ok: true, open: true, minutes: null, zelle: true, nextSlot: null, services: [{ ...links[0], priceCents: 15000, minutes: 45 }, { ...links[1], priceCents: 35000, minutes: 60.5 }] });
+  assert.deepEqual(routed.services.map(offer => offer.minutes), [45, undefined]);
+  // Y cada tarjeta escribe los suyos.
+  const source = read('components/contygo/audiencia/HearingChooser.tsx');
+  assert.match(source, /const minutes = hearingMinutes\(booking, stage\.code\);\n\s+const session = minutes \? `\$\{minutes\} minutos con Henry por Zoom` : "Una sesión con Henry por Zoom";/);
+});
+
+test('lo que dice cada tarjeta: qué se juega ese día y cómo es la audiencia, con las palabras del dueño y sin prometer nada', () => {
+  // El dueño (09-12-2026) dictó el contenido: la segunda, «una audiencia individual con 50 minutos, un error en una
+  // respuesta puede malograr tu caso de asilo»; la final, «3 horas con el juez, más de 40 preguntas… es una
+  // entrevista… esta es la decisión final». Las cifras son suyas y hablan de la audiencia en la corte.
+  assert.deepEqual(citas.HEARING_STAGES.map(stage => [stage.code, stage.stake, stage.work]), [
+    ['segunda', 'Un error en una respuesta puede perjudicar tu caso de asilo.', 'Respondes de forma individual ante el juez, durante unos 50 minutos. Con Henry practicas qué te van a preguntar y cómo responder.'],
+    ['tercera', 'Es la audiencia donde el juez decide tu caso.', 'Una entrevista de hasta 3 horas, con más de 40 preguntas sobre tu historia y tu miedo de regresar a tu país. Henry te prepara para responderlas.'],
+  ]);
+  for (const stage of citas.HEARING_STAGES) for (const line of [stage.stake, stage.work]) {
+    // Ni precio, ni promesa, ni cuánto dura la sesión con Henry (eso lo dice Citas), ni «tercera».
+    assert.doesNotMatch(line, /\$|garantiz|califica|ganar|asegur|tercera|minutos con Henry/i, line);
+    assert.ok(line.length <= 150, 'corta: ' + line);
+  }
+  // La segunda no se llama «audiencia individual»: ese es el otro nombre de la final, y la ayuda los separa.
+  assert.doesNotMatch(citas.HEARING_STAGES[0].work, /audiencia individual/i);
+  // En la tarjeta: primero lo que se juega, después el resto.
+  const source = read('components/contygo/audiencia/HearingChooser.tsx');
+  assert.match(source, /<strong className=\{s\.stake\}>\{stage\.stake\}<\/strong>\n\s+<span className=\{s\.work\}>\{stage\.work\}<\/span>/);
 });
 
 test('todas las entradas del servicio en la página llevan al selector, no a la guía (vídeo, preguntas, contrato)', () => {

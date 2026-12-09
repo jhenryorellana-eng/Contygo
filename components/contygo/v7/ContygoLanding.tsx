@@ -70,7 +70,7 @@ const featured: Star[] = [
   { id: "apelacion", name: "Apelación", short: "Apelación", label: "Cuando cada día cuenta", copy: "Organizamos la documentación de tu apelación ante la BIA con orden y atentos a tus plazos." },
   { id: "reforzar-asilo", name: "Reforzamiento de Asilo", short: "Reforzar Asilo", label: "Tu historia, con más respaldo", copy: "Revisamos y fortalecemos el respaldo documental de tu caso, para que llegue completo y bien organizado." },
   { id: "i-485", name: "Ajuste de Estatus", short: "Ajuste de Estatus", label: "Después del I-360, la residencia", copy: "Preparamos la solicitud de residencia del menor con I-360 aprobado, atentos a su fecha de prioridad." },
-  { id: "preparacion-audiencia", name: "Preparación de Audiencia", short: "Audiencia", label: "Llega a tu audiencia con calma", copy: "Una sesión de 45 minutos con Henry, en español, para repasar ese día y practicar tus respuestas." },
+  { id: "preparacion-audiencia", name: "Preparación de Audiencia", short: "Audiencia", label: "Llega a tu audiencia con calma", copy: "Una sesión a solas con Henry, en español, para repasar ese día y practicar tus respuestas." },
 ];
 /** Seasonal services (the lottery, 28-10-2026): their own card above the stars while the window is open. */
 const seasonal = VISIBLE_SERVICES.filter(item => item.season);

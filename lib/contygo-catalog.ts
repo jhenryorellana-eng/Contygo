@@ -219,10 +219,10 @@ export const CONTYGO_SERVICES: readonly ContygoService[] = [
     slug: "preparacion-de-audiencia",
     name: "Preparación de Audiencia",
     category: "corte",
-    description: "Una sesión de 45 minutos con Henry Orellana, en español, para llegar a tu audiencia sabiendo qué esperar.",
+    description: "Una sesión a solas con Henry Orellana, en español, para llegar a tu audiencia sabiendo qué esperar.",
     audience: "Personas con una audiencia en la corte de inmigración: la segunda (preliminar) o la de mérito.",
     includes: [
-      "Sesión individual de 45 minutos con Henry Orellana, en español y desde donde estés.",
+      "Sesión individual con Henry Orellana, en español y desde donde estés: 45 minutos para la segunda audiencia y 60 para la audiencia final.",
       "Segunda audiencia: repasar qué pasa ese día, ordenar tus preguntas y practicar con calma.",
       "Audiencia de mérito: recorrer tu historia de principio a fin y practicar las preguntas más difíciles.",
       "Orientación sobre cuándo conviene acudir a un abogado.",

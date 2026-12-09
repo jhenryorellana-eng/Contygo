@@ -103,7 +103,7 @@ const NEXT_VIDEO = "En el siguiente vídeo te mostramos cómo te acompañamos.";
 /** contygo disqualifies a hearing that leaves less notice than its date question asks (event_too_close; 7 days on 14-10-2026). */
 export const TOO_CLOSE_LINE = "Tu audiencia es muy pronto para reservar la preparación en línea: Henry necesita al menos 7 días para prepararla contigo. Escríbele por WhatsApp y él te dice qué hacer.";
 const PLAN_LINE: Record<Exclude<HearingKind, "none">, string> = {
-  tercera: "Te corresponde la preparación para tu tercera audiencia, la de mérito: 45 minutos con Henry para recorrer tu historia y practicar las preguntas más difíciles.",
+  tercera: "Te corresponde la preparación para tu tercera audiencia, la de mérito: 60 minutos con Henry para recorrer tu historia y practicar las preguntas más difíciles.",
   segunda: "Te corresponde la preparación para tu segunda audiencia, la preliminar: 45 minutos con Henry para repasar qué pasa ese día, ordenar tus preguntas y practicar con calma.",
 };
 
@@ -130,7 +130,7 @@ export function hearingGuidance(outcome: HearingOutcome, result?: EligibilityRes
   if (outcome.kind === "none") return guidance("review", "Escríbele a Henry antes de reservar", ["Esta preparación es para una audiencia ya programada en la corte de inmigración: la segunda (preliminar) o la de mérito.", "Si aún no tienes una, Henry te orienta por WhatsApp."]);
   const soon = outcome.soon && outcome.date ? `Tu audiencia es el ${dayLabel(outcome.date)}: reserva tu sesión cuanto antes.` : null;
   return outcome.kind === "tercera"
-    ? guidance("potential", "Te corresponde la preparación para la tercera audiencia", ["Tu próxima audiencia es la de mérito, donde se presenta tu caso completo. En 45 minutos con Henry recorren tu historia de principio a fin, practicas las preguntas más difíciles y llegas con un plan claro.", soon, "Puedes preparar tu contrato al final del recorrido.", UNSURE])
+    ? guidance("potential", "Te corresponde la preparación para la tercera audiencia", ["Tu próxima audiencia es la de mérito, donde se presenta tu caso completo. En 60 minutos con Henry recorren tu historia de principio a fin, practicas las preguntas más difíciles y llegas con un plan claro.", soon, "Puedes preparar tu contrato al final del recorrido.", UNSURE])
     : guidance("potential", "Te corresponde la preparación para la segunda audiencia", ["Tu próxima audiencia es preliminar. En 45 minutos con Henry repasan qué pasa ese día y en qué orden, ordenas tus preguntas y practicas cómo responder con calma.", soon, "Puedes preparar tu contrato al final del recorrido.", UNSURE]);
 }
 

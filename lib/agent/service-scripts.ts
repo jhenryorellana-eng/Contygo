@@ -144,7 +144,7 @@ const SCRIPTS: Readonly<Record<string, ServiceScript>> = {
     doubts: [
       { question: "¿Henry es abogado?", answer: "No. Henry es consultor de inmigración registrado en Utah; la sesión es orientación personal, sin representación legal." },
       { question: "¿Cuál sesión me toca?", answer: "Si tu próxima audiencia es preliminar, la de la segunda audiencia; si es la de mérito, la de la tercera. Si no estás seguro, escríbele a Henry antes de reservar." },
-      { question: "¿Qué hacemos en la sesión?", answer: "Son 45 minutos por videollamada en español: en la segunda repasan qué pasa ese día, ordenas tus preguntas y practicas; en la de mérito recorren tu historia y practicas las preguntas más difíciles." },
+      { question: "¿Qué hacemos en la sesión?", answer: "Es una videollamada en español con Henry: 45 minutos para la segunda audiencia y 60 para la audiencia final. En la segunda repasan qué pasa ese día, ordenas tus preguntas y practicas; en la de mérito recorren tu historia y practicas las preguntas más difíciles." },
       { question: "¿Henry va a la corte conmigo?", answer: "No. Henry no representa ni comparece ante ningún tribunal, y no prepara documentos ni mociones." },
       { question: "¿Necesito abogado?", answer: "La sesión incluye orientación sobre cuándo conviene acudir a un abogado." },
     ],

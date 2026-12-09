@@ -5,33 +5,16 @@
 .chooser *{box-sizing:border-box}
 .chooser p{margin:0}
 
-/* The box seen first: «Audiencia de mérito». A tap unfolds the two hearings under it; another folds them back. */
-.group{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:14px;border:2px solid var(--h-green);border-radius:20px;background:var(--h-card);color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:0 1px 0 #061b3d0d,0 18px 34px -26px #061b3d73;transition:transform .18s ease,box-shadow .18s ease;-webkit-tap-highlight-color:transparent;scroll-margin-top:6px}
-.group:active{transform:scale(.985)}
-.group:focus-visible{outline:3px solid var(--h-accent);outline-offset:3px}
-@media(hover:hover){.group:hover{transform:translateY(-2px);box-shadow:0 1px 0 #061b3d0d,0 26px 40px -24px #061b3d8c}}
-.groupArt{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:var(--h-third);color:#fff}
-.groupArt svg{width:26px;height:26px}
-.groupName{display:grid;flex:1;min-width:0}
-.groupName strong{font:800 21px/1.15 var(--font-contygo-heading),sans-serif;letter-spacing:-.01em}
-.groupName em{font-style:normal;font-size:14.5px;font-weight:700;color:var(--h-accent)}
-.groupTurn{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--h-green);color:#061b3d;transition:transform .3s cubic-bezier(.2,.9,.25,1)}
-.groupTurn svg{width:22px;height:22px}
-.chooser[data-open] .groupTurn{transform:rotate(180deg)}
-/* Folded: no height, not seen and out of the keyboard's way. Unfolding grows to its own height. */
-.fold{display:grid;grid-template-rows:0fr;visibility:hidden;margin-top:-14px;transition:grid-template-rows .38s cubic-bezier(.2,.9,.25,1),margin-top .38s cubic-bezier(.2,.9,.25,1),visibility 0s .38s}
-.chooser[data-open] .fold{grid-template-rows:1fr;visibility:visible;margin-top:0;transition:grid-template-rows .38s cubic-bezier(.2,.9,.25,1),margin-top .38s cubic-bezier(.2,.9,.25,1)}
-/* (The air around is for the cards' shadow and their lift, which the fold would cut.) */
-.foldIn{min-height:0;overflow:hidden;display:grid;gap:12px;align-content:start;margin:0 -6px;padding:3px 6px 0}
-.chooser[data-open] .foldIn{padding-bottom:4px}
+/* The heading over the two hearings, with the court's scales. It is not a button: nothing here is tapped. */
+.heading{display:flex;align-items:center;gap:10px;margin:0;font:800 20px/1.15 var(--font-contygo-heading),sans-serif;letter-spacing:-.01em;color:var(--h-ink)}
+.headingArt{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--h-third);color:#fff}
+.headingArt svg{width:20px;height:20px}
 
-/* The thread: a node beside each hearing and the line from the second to the final one. It is drawn when they unfold. */
+/* The thread: a node beside each hearing and the line from the second to the final one. It is drawn once, as they come into view. */
 .stages{list-style:none;margin:0;padding:0 0 0 26px;display:grid;gap:12px}
 .stages li{position:relative;min-width:0}
-.stages li::before{content:"";position:absolute;left:-25px;top:31px;width:14px;height:14px;border-radius:50%;background:var(--h-card);border:3.5px solid var(--h-green);z-index:1}
-.stages li:first-child::after{content:"";position:absolute;left:-19.5px;top:38px;width:3px;height:calc(100% + 12px);border-radius:2px;background:var(--h-green);transform-origin:top}
-.chooser[data-open] .stages li::before{animation:nodeIn .4s calc(.2s + var(--n,0)*.5s) cubic-bezier(.2,.9,.25,1.3) both}
-.chooser[data-open] .stages li:first-child::after{animation:threadDown .5s .35s ease-out both}
+.stages li::before{content:"";position:absolute;left:-25px;top:31px;width:14px;height:14px;border-radius:50%;background:var(--h-card);border:3.5px solid var(--h-green);z-index:1;animation:nodeIn .4s calc(.2s + var(--n,0)*.5s) cubic-bezier(.2,.9,.25,1.3) both}
+.stages li:first-child::after{content:"";position:absolute;left:-19.5px;top:38px;width:3px;height:calc(100% + 12px);border-radius:2px;background:var(--h-green);transform-origin:top;animation:threadDown .5s .35s ease-out both}
 @keyframes nodeIn{from{transform:scale(0)}to{transform:scale(1)}}
 @keyframes threadDown{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes threadAcross{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -52,7 +35,8 @@
 /* While Citas answers, the price's place waits (it never shows a number of its own). */
 .pricePending{flex:none;width:62px;height:24px;border-radius:8px;background:linear-gradient(100deg,var(--h-soft) 30%,var(--h-line) 50%,var(--h-soft) 70%) 0 0/220% 100%;animation:waiting 1.2s linear infinite}
 @keyframes waiting{to{background-position:-220% 0}}
-.work{font-size:15.5px}
+.stake{font-size:15.5px;font-weight:800;line-height:1.3}
+.work{font-size:15.5px;color:var(--h-muted)}
 .length{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--h-muted)}
 .length svg{flex:none;width:16px;height:16px}
 .go{display:flex;align-items:center;justify-content:center;gap:8px;align-self:end;min-height:46px;margin-top:2px;padding:0 14px;border-radius:14px;background:var(--h-green);color:#061b3d;font-size:16.5px;font-weight:800}
@@ -72,14 +56,15 @@
   .stages{grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 0}
   .stages li::before{left:calc(50% - 7px);top:-24px}
   .stages li:first-child::after{left:50%;top:-18.5px;width:calc(100% + 16px);height:3px;transform-origin:left}
-  .chooser[data-open] .stages li:first-child::after{animation-name:threadAcross}
-  .group{padding:16px 18px;min-height:84px}
-  .groupArt{width:54px;height:54px}
-  .groupName strong{font-size:24px}
+  .stages li:first-child::after{animation-name:threadAcross}
+  .heading{gap:12px;font-size:24px}
+  .headingArt{width:40px;height:40px;border-radius:13px}
+  .headingArt svg{width:23px;height:23px}
   .stage{padding:18px;gap:10px}
   .ordinal{width:54px;height:54px;font-size:21px}
   .name strong{font-size:21px}
   .price{font-size:31px}
+  .stake{font-size:16.5px}
   .work{font-size:16px}
   .go{min-height:50px}
 }
@@ -88,14 +73,12 @@
    and the price still share a line. */
 @container (max-width:460px){
   .stage{padding:13px;gap:7px}
+  .stake{font-size:15.5px}
   .work{font-size:15px}
   .go{min-height:44px}
 }
 @container (max-width:345px){
-  .group{gap:10px;padding:12px}
-  .groupArt{width:42px;height:42px;border-radius:13px}
-  .groupName strong{font-size:19px}
-  .groupTurn{width:36px;height:36px}
+  .heading{font-size:18.5px}
   .top{gap:10px}
   .ordinal{width:42px;height:42px;border-radius:13px;font-size:17px}
   .name strong{font-size:17.5px}
@@ -106,19 +89,14 @@
 .chooser[data-compact]{gap:10px}
 .chooser[data-compact] .stages{padding:0;gap:10px}
 .chooser[data-compact] .stages li::before,.chooser[data-compact] .stages li:first-child::after{content:none}
-.chooser[data-compact] .group{min-height:66px;padding:12px;gap:12px;border-radius:18px}
-.chooser[data-compact] .groupArt{width:42px;height:42px;border-radius:13px}
-.chooser[data-compact] .groupArt svg{width:23px;height:23px}
-.chooser[data-compact] .groupName strong{font-size:18.5px}
-.chooser[data-compact] .groupName em{font-size:13.5px}
-.chooser[data-compact] .groupTurn{width:36px;height:36px}
-.chooser[data-compact] .fold{margin-top:-10px}
-.chooser[data-compact][data-open] .fold{margin-top:0}
-.chooser[data-compact] .foldIn{gap:10px}
+.chooser[data-compact] .heading{gap:9px;font-size:18px}
+.chooser[data-compact] .headingArt{width:30px;height:30px;border-radius:10px}
+.chooser[data-compact] .headingArt svg{width:18px;height:18px}
 .chooser[data-compact] .stage{padding:12px;gap:6px;border-radius:18px}
 .chooser[data-compact] .ordinal{width:42px;height:42px;border-radius:13px;font-size:17px}
 .chooser[data-compact] .name strong{font-size:17.5px}
 .chooser[data-compact] .price{font-size:23px}
+.chooser[data-compact] .stake{font-size:15px}
 .chooser[data-compact] .work{font-size:14.5px}
 .chooser[data-compact] .go{min-height:44px;font-size:15.5px}
 .chooser[data-compact] .after{padding:10px 12px}
@@ -127,11 +105,11 @@
 
 /* The page's dark tone: the hearing's tile keeps its step of blue, a little lighter to stand off the card. */
 :global([data-contygo-theme=dark]) .chooser{--h-second:#1a4c9a;--h-third:#12325f}
-:global([data-contygo-theme=dark]) .stage,:global([data-contygo-theme=dark]) .group{box-shadow:0 1px 0 #ffffff0f,0 18px 34px -26px #000000b3}
-:global([data-contygo-theme=dark]) .groupArt{box-shadow:inset 0 0 0 1px #ffffff2e}
+:global([data-contygo-theme=dark]) .stage{box-shadow:0 1px 0 #ffffff0f,0 18px 34px -26px #000000b3}
+:global([data-contygo-theme=dark]) .headingArt{box-shadow:inset 0 0 0 1px #ffffff2e}
 :global([data-contygo-theme=dark]) .ordinal{box-shadow:inset 0 0 0 1px #ffffff2e}
 
 @media(prefers-reduced-motion:reduce){
-  .stages li::before,.stages li:first-child::after,.chooser[data-open] .stages li::before,.chooser[data-open] .stages li:first-child::after,.pricePending{animation:none}
-  .stage,.group,.groupTurn,.fold,.chooser[data-open] .fold{transition:none}
+  .stages li::before,.stages li:first-child::after,.pricePending{animation:none}
+  .stage{transition:none}
 }

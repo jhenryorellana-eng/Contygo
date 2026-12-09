@@ -273,6 +273,8 @@
 .contract{--cg-text:var(--ink,#061b3d);--cg-text-rgb:6,27,61;--cg-stage-rgb:255,255,255;--cg-accent:#087f46;margin:0 -4px 0 -40px;animation:rise .5s var(--unfold,ease) both}
 :global([data-contygo-theme=dark]) .contract{--cg-text:#f6f8f7;--cg-text-rgb:246,248,247;--cg-stage-rgb:7,31,69;--cg-accent:#25d366}
 .contract>div{height:auto;overflow:visible;padding:0;background:none}
+/* Preparación de Audiencia (08-12-2026): its two hearings take the width of the sheet, like the contract; a tap goes to Henry's calendar */
+.hearing{margin:0 -4px 0 -40px;animation:rise .45s var(--unfold,ease) both}
 .preparing{margin:0;padding:22px 4px;font-weight:700;color:var(--muted,#4f5d73)}
 .chat .panel[data-desk] .track{border-top:0;margin-top:0;padding-top:14px}
 .chat .panel[data-desk] .track:before{display:none}
@@ -314,9 +316,9 @@ button.voiceNote{cursor:pointer}
   .side{display:none}
   .deskTop{display:block;flex:none;padding:8px 12px;border-bottom:1px solid var(--line,#061b3d1a);background:var(--bg,#fff)}
   .chat .panel[data-desk],.chat[data-open] .panel[data-desk]{width:auto;height:min(94dvh,860px)}
-  .contract{margin-left:-36px}
+  .contract,.hearing{margin-left:-36px}
 }
-@media(prefers-reduced-motion:reduce){.composer .mic[data-on],.contract,.aside{animation:none}}
+@media(prefers-reduced-motion:reduce){.composer .mic[data-on],.contract,.hearing,.aside{animation:none}}
 @media(hover:hover){
   .launcher:hover{transform:translateY(-3px);box-shadow:0 30px 52px -24px #061b3dd9,0 0 0 1.5px var(--green);animation-play-state:paused}
   .launcher:hover .launcherMark{transform:rotate(-10deg) scale(1.08)}

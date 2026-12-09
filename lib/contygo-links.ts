@@ -14,6 +14,7 @@ import { CONTYGO_SERVICES } from "@/lib/contygo-catalog";
 import { LANDING_NEEDS } from "@/lib/agent/landing-chat-ui";
 import type { PayWay, PeoplePrice } from "@/lib/contygo-api/payment-options";
 import { REQUIREMENTS, type Requirements } from "@/lib/contygo-requisitos";
+import { isBookedWithHenry } from "@/lib/contygo-citas";
 
 export const LINKS_HOST = "landing.contygo.app";
 /** The day the Club's prices were read on club.contygo.app. */
@@ -49,6 +50,8 @@ export type LinkItem = {
 export type LinkSection = { id: string; chip: string; title: string; note: string; items: LinkItem[] };
 
 const CONTRACT = "Míralo y haz tu contrato aquí:";
+/** Preparación de Audiencia (08-12-2026): no contract — its link opens the two hearings, and from there Henry's calendar. */
+const BOOK = "Elige tu audiencia y reserva tu hora con Henry aquí:";
 /** The same three the assistant offers first (LANDING_NEEDS): one source for «más pedido». */
 const TOP_IDS = new Set(LANDING_NEEDS.filter(need => need.top).map(need => need.ids[0]));
 
@@ -56,7 +59,7 @@ const TOP_IDS = new Set(LANDING_NEEDS.filter(need => need.top).map(need => need.
 const service = (id: string, path: string, art: string, name: string, about: string): LinkItem => {
   const found = CONTYGO_SERVICES.find(item => item.id === id);
   if (!found) throw new Error(`contygo-links: no service «${id}» in the catalogue`);
-  return { key: id, name, url: `${LINKS_HOST}/${path}`, art, about, slug: found.slug, top: TOP_IDS.has(id), say: CONTRACT, who: found.audience, includes: found.includes, mind: found.exclusions, requirements: REQUIREMENTS[id] };
+  return { key: id, name, url: `${LINKS_HOST}/${path}`, art, about, slug: found.slug, top: TOP_IDS.has(id), say: isBookedWithHenry(id) ? BOOK : CONTRACT, who: found.audience, includes: found.includes, mind: found.exclusions, requirements: REQUIREMENTS[id] };
 };
 
 export const LINK_SECTIONS: readonly LinkSection[] = [

@@ -17,6 +17,7 @@ import { CONTYGO_SERVICES, type ContygoService } from "@/lib/contygo-catalog";
 import { fromPriceLabel, useServicePrices, type PriceMap } from "@/lib/contygo-api/prices-client";
 import { getRebuildServiceFilm } from "@/lib/contygo-rebuild-media";
 import { formatVideoDuration } from "@/lib/contygo-presentation";
+import { isBookedWithHenry } from "@/lib/contygo-citas";
 import ThreadRail from "./ThreadRail";
 import StarCarousel from "./StarCarousel";
 import s from "./ServiceShowcase.module.css";
@@ -137,7 +138,7 @@ export default function ServiceShowcase({ seasonal, stars, groups, open, warm }:
             <span className={s.rosette}><StarIcon />Más solicitado</span>
             <strong>{star.name}</strong>
             <span className={s.stageLabel}>{star.label}</span>
-            <span className={s.stageFoot}>{fromPriceLabel(prices, item.slug) ? <span className={s.stagePrice}><small>Desde</small>{fromPriceLabel(prices, item.slug)}</span> : <span />}<span className={s.stagePlay}><Play />{hasFilm(star.id) ? `Ver la guía · ${minutes(star.id)}` : "Empezar la guía"}</span></span>
+            <span className={s.stageFoot}>{fromPriceLabel(prices, item.slug) ? <span className={s.stagePrice}><small>Desde</small>{fromPriceLabel(prices, item.slug)}</span> : <span />}<span className={s.stagePlay}>{isBookedWithHenry(star.id) ? <><Calendar />Reservar con Henry</> : <><Play />{hasFilm(star.id) ? `Ver la guía · ${minutes(star.id)}` : "Empezar la guía"}</>}</span></span>
           </span>
         </button>;
       })}</div>

@@ -37,6 +37,10 @@ import { trackBrowser } from "@/lib/meta/pixel-client";
 import type { ContractSnapshot } from "../contract/ContractCheckout";
 import ContractSheet from "./ContractSheet";
 import { ASSISTANT_EVENT, clearResume, readResume, saveResume, type AssistantAsk, type AssistantResume } from "./assistantBus";
+import { HEARING_ASK, HEARING_CHAT_LINE, isBookedWithHenry } from "@/lib/contygo-citas";
+// Preparación de Audiencia is not contracted here (08-12-2026): its two hearings, and from there Henry's calendar. (Small,
+// and loaded with the chat: the conversation scrolls to it at its full height.)
+import HearingChooser from "../audiencia/HearingChooser";
 import s from "./LandingChat.module.css";
 
 // The contract and the voice arrive only when the person reaches them: the page does not carry them.
@@ -61,7 +65,9 @@ type Item =
   /** After a loose answer: the needs again, so the next step is the person's service and not a goodbye. */
   | { id: number; kind: "needs" }
   /** The contract itself, filled in here: the same form as the guide's (ContractCheckout), with the chat's answers in it. */
-  | { id: number; kind: "contract"; serviceId: string; seed: Seed };
+  | { id: number; kind: "contract"; serviceId: string; seed: Seed }
+  /** Preparación de Audiencia (08-12-2026): no questions and no contract — the two hearings, each a link to Henry's calendar. */
+  | { id: number; kind: "hearing" };
 /** What the contract starts from: the chat's reference, its answers and what they decided. */
 type Seed = { ref: string; answers: VisaIntakeSession["answers"]; outcome: Outcome };
 /** The browser's dictation, where it exists (Chrome, Safari): only what the chat uses of it. */
@@ -222,7 +228,13 @@ export default function LandingChat({ hidden, raised, onService }: Props) {
     const rest = window.setTimeout(() => setSpot(false), 9000);
     return () => { window.clearTimeout(focus); window.clearTimeout(rest); };
   }, [open]);
-  useEffect(() => { setResume(readResume<Seed, SummaryItem[]>()); setCanTalk(Boolean(dictation())); return () => ear.current?.stop(); }, []);
+  useEffect(() => {
+    // (A contract of Preparación de Audiencia left unfinished before 08-12-2026 is not taken up again: it is booked with Henry now.)
+    const saved = readResume<Seed, SummaryItem[]>();
+    if (saved && isBookedWithHenry(saved.serviceId)) clearResume(); else setResume(saved);
+    setCanTalk(Boolean(dictation()));
+    return () => ear.current?.stop();
+  }, []);
   // The page opens the chat (the section «Dime qué necesitas», the button at the foot, an invitation).
   useEffect(() => {
     const onAsk = (event: Event) => { asked.current = (event as CustomEvent<AssistantAsk>).detail ?? {}; setPrimed(true); setOpen(true); setAskTurn(turn => turn + 1); };
@@ -273,7 +285,7 @@ export default function LandingChat({ hidden, raised, onService }: Props) {
       if (duringContract) { setAside({ q: text, a: data.reply }); return; }
       const ids = (data.serviceIds ?? []).filter(id => find(id));
       // Without a service to propose, the next step is still the person's own: which one is theirs.
-      add({ kind: "bot", text: data.reply }, ...(ids.length ? [{ kind: "services" as const, ids }] : [{ kind: "needs" as const }]), { kind: "advisor", question: text });
+      add({ kind: "bot", text: data.reply }, ...(onlyHearing(ids) ? [{ kind: "hearing" as const }] : ids.length ? [{ kind: "services" as const, ids }] : [{ kind: "needs" as const }]), { kind: "advisor", question: text });
     } catch {
       if (duringContract) setAside({ q: text, a: ERROR_TEXT });
       else add({ kind: "bot", text: ERROR_TEXT }, { kind: "advisor", question: text });
@@ -282,14 +294,19 @@ export default function LandingChat({ hidden, raised, onService }: Props) {
 
   askRef.current = ask;
 
+  /** The service that is booked with Henry: the chat says so and shows its two hearings — no questions, no contract. */
+  const hearingTurn = (): Draft[] => [{ kind: "bot", text: `${HEARING_CHAT_LINE} ${HEARING_ASK}` }, { kind: "hearing" }, { kind: "advisor" }];
+  const onlyHearing = (ids: string[]) => ids.length === 1 && isBookedWithHenry(ids[0]);
   function chooseNeed(need: LandingNeed) {
     if (busy || flow) return;
     if (need.refine) { add({ kind: "user", text: need.label }, { kind: "refine", need }); return; }
+    if (onlyHearing(need.ids)) { add({ kind: "user", text: need.label }, ...hearingTurn()); return; }
     add({ kind: "user", text: need.label }, { kind: "bot", text: need.ids.length === 1 ? "Este es tu servicio. Revisemos si calificas: son unas preguntas rápidas." : "Para eso tienes estos servicios. Elige el tuyo y revisamos si calificas." }, { kind: "services", ids: need.ids }, { kind: "advisor" });
   }
   function refine(item: Extract<Item, { kind: "refine" }>, step: { label: string; ids: string[] }) {
     if (item.picked || busy || flow) return;
     setItems(current => current.map(entry => entry.id === item.id ? { ...entry, picked: step.label } : entry));
+    if (onlyHearing(step.ids)) { add({ kind: "user", text: step.label }, ...hearingTurn()); return; }
     add({ kind: "user", text: step.label }, { kind: "bot", text: step.ids.length === 1 ? "Para eso es este servicio. Revisemos si calificas: son unas preguntas rápidas." : "Para eso tienes estos servicios. Elige el tuyo y revisamos si calificas." }, { kind: "services", ids: step.ids }, { kind: "advisor" });
   }
 
@@ -323,6 +340,7 @@ export default function LandingChat({ hidden, raised, onService }: Props) {
   async function startFlow(serviceId: string) {
     const service = find(serviceId);
     if (!service || busy || flow) return;
+    if (isBookedWithHenry(serviceId)) { add({ kind: "user", text: `Reservar mi ${service.name}` }, ...hearingTurn()); return; }
     const fresh: Flow = { serviceId, ref: newExternalRef(), answers: {}, summary: [], question: null, answered: 0, total: 0, retried: false };
     add({ kind: "user", text: `Revisar si califico para ${service.name}` });
     setBusy(true);
@@ -437,6 +455,7 @@ export default function LandingChat({ hidden, raised, onService }: Props) {
       if (item.kind === "refine" && !item.picked) return { text: item.need.ask ?? "", turn: item.id };
       if (item.kind === "close") return { text: `${item.ok ? "Ya puedes crear tu contrato." : "Sigamos con una persona del equipo."} ${item.detail}`, turn: item.id };
       if (item.kind === "needs") return { text: "¿Vemos cuál es tu trámite? Tu contrato lo llenamos aquí mismo.", turn: item.id };
+      if (item.kind === "hearing") return { text: `${HEARING_ASK} Toca la tuya: la segunda, que es la preliminar, o la tercera, que es la de mérito.`, turn: item.id };
     }
     return { text: `¿Qué trámite quieres resolver hoy? ${LANDING_GREETING}`, turn: 0 };
   })();
@@ -529,9 +548,10 @@ export default function LandingChat({ hidden, raised, onService }: Props) {
                   <span className={s.tile}><img src={`/contygo/v8/servicio-${id}.webp`} alt="" width={512} height={512} draggable={false} /></span>
                   <span className={s.needText}><strong>{service.name}</strong>{(service.free || from) && <small className={s.price}>{service.free ? "Gratis" : <>desde <b>{from}</b></>}</small>}</span>
                 </span>
-                <button type="button" className={s.go} onClick={() => void startFlow(id)} disabled={busy || Boolean(flow)}><span>Revisar si califico</span><i aria-hidden="true"><Arrow /></i></button>
-                {filmsOf(id).length > 0 && <button type="button" className={s.watch} onClick={() => add({ kind: "user", text: `Ver el vídeo de ${service.name}` }, { kind: "video", serviceId: id })} disabled={busy || Boolean(flow)}><i aria-hidden="true"><Play /></i>Ver el vídeo aquí</button>}
-                <button type="button" className={s.more} onClick={event => { setOpen(false); onService(service, event.currentTarget); }}>Ver el servicio completo</button>
+                {/* Preparación de Audiencia is booked with Henry: no «do I qualify», no film, no guide of its own. */}
+                <button type="button" className={s.go} onClick={() => void startFlow(id)} disabled={busy || Boolean(flow)}><span>{isBookedWithHenry(id) ? "Elegir mi audiencia" : "Revisar si califico"}</span><i aria-hidden="true"><Arrow /></i></button>
+                {!isBookedWithHenry(id) && filmsOf(id).length > 0 && <button type="button" className={s.watch} onClick={() => add({ kind: "user", text: `Ver el vídeo de ${service.name}` }, { kind: "video", serviceId: id })} disabled={busy || Boolean(flow)}><i aria-hidden="true"><Play /></i>Ver el vídeo aquí</button>}
+                {!isBookedWithHenry(id) && <button type="button" className={s.more} onClick={event => { setOpen(false); onService(service, event.currentTarget); }}>Ver el servicio completo</button>}
               </article>;
             })}</div>;
             if (item.kind === "video") return <div key={item.id} className={s.bot} data-last={last}><Films serviceId={item.serviceId} disabled={busy || Boolean(flow)} onReady={() => void startFlow(item.serviceId)} /></div>;
@@ -539,6 +559,8 @@ export default function LandingChat({ hidden, raised, onService }: Props) {
               <p>¿Vemos cuál es tu trámite? Tu contrato lo llenamos aquí mismo.</p>
               <div className={s.options}>{LANDING_NEEDS.map(need => <button key={need.label} type="button" className={s.option} disabled={busy || Boolean(flow)} onClick={() => chooseNeed(need)}><i aria-hidden="true" />{need.label}</button>)}</div>
             </div> : null;
+            // (The conversation scrolls to the hearings, not to the line under them that offers a person.)
+            if (item.kind === "hearing") return <div key={item.id} className={s.hearing} data-last={last || (items.at(-1)?.kind === "advisor" && items.at(-2)?.id === item.id) || undefined}><HearingChooser compact medium="asistente-web" /></div>;
             if (item.kind === "contract") { const service = find(item.serviceId); return service ? <div key={item.id} className={s.contract} data-last={last}>
               <ContractCheckout key={item.id} service={service} via="asistente-web" answers={item.seed.answers} eligible={item.seed.outcome.eligible ?? null} externalRef={item.seed.ref} priority={item.seed.outcome.priority} asylum={item.seed.outcome.asylum} hearing={item.seed.outcome.hearing} onProgress={onProgress} />
             </div> : null; }

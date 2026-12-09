@@ -20,6 +20,7 @@ import { PUBLIC_REGISTER } from "../rebuild/CertificateShowcase";
 import BrandLoader from "../rebuild/BrandLoader";
 import type { ServiceOrigin } from "../rebuild/ServiceCinemaDialog";
 import { getRebuildServiceFilm } from "@/lib/contygo-rebuild-media";
+import { isBookedWithHenry } from "@/lib/contygo-citas";
 import CommunityButton from "./CommunityButton";
 import HelpWays from "./HelpWays";
 import HenryHand from "./HenryHand";
@@ -43,6 +44,9 @@ import s from "./ContygoLanding.module.css";
 const loadCinema = () => import("../rebuild/ServiceCinemaDialog");
 // With a slow connection the window's code may still be on its way: the brand's wait covers it (only after 300 ms).
 const ServiceCinemaDialog = dynamic(loadCinema, { ssr: false, loading: () => <BrandLoader overlay label="Abriendo el servicio" /> });
+// Preparación de Audiencia has no guide (08-12-2026): its window is the two hearings and the way to Henry's calendar.
+const loadHearing = () => import("../audiencia/HearingDialog");
+const HearingDialog = dynamic(loadHearing, { ssr: false, loading: () => <BrandLoader overlay label="Abriendo la reserva" /> });
 // The corner chat is not part of the first paint either: its code comes on its own, after the page.
 const LandingChat = dynamic(() => import("./LandingChat"), { ssr: false });
 
@@ -250,10 +254,11 @@ export default function ContygoLanding({ initialServiceId }: { initialServiceId?
   }, []);
   /** The person reaches for a service (touch, hover or focus): its window and its first images start loading. */
   function warm(item: ContygoService) {
-    void loadCinema();
+    const booked = isBookedWithHenry(item.id);
+    void (booked ? loadHearing() : loadCinema());
     if (warmed.current.has(item.id)) return;
     warmed.current.add(item.id);
-    for (const src of [getRebuildServiceFilm(item.id).poster, `/contygo/v8/servicio-${item.id}.webp`]) if (src) { const image = new window.Image(); image.src = src; }
+    for (const src of [booked ? null : getRebuildServiceFilm(item.id).poster, `/contygo/v8/servicio-${item.id}.webp`]) if (src) { const image = new window.Image(); image.src = src; }
   }
   function open(item: ContygoService, element: HTMLElement) {
     const rect = element.getBoundingClientRect();
@@ -401,7 +406,8 @@ export default function ContygoLanding({ initialServiceId }: { initialServiceId?
       {/* Without JavaScript the guide never opens: the landing stays readable. */}
       <noscript dangerouslySetInnerHTML={{ __html: `<style>.${s.linkVeil}{display:none}</style>` }} />
     </div>}
-    {service && <ServiceCinemaDialog service={service} origin={origin} onClose={closeService} />}
+    {/* One service is not contracted here but booked with Henry: its window is the hearing chooser, not the guide. */}
+    {service && (isBookedWithHenry(service.id) ? <HearingDialog origin={origin} onClose={closeService} /> : <ServiceCinemaDialog service={service} origin={origin} onClose={closeService} />)}
     {/* The first time the brand's sound plays: what it was, and how to silence it. */}
     {fresh && <div className={heroStyles.soundNote} data-show={soundNote || undefined} role="status" aria-hidden={!soundNote}>
       <span>Sonido activado</span><button type="button" tabIndex={soundNote ? 0 : -1} onClick={() => silence(true)}>Silenciar</button>

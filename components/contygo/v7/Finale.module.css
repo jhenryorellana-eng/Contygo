@@ -41,6 +41,9 @@
 .play{position:absolute;right:18px;bottom:18px;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25d366;color:#061b3d;box-shadow:0 12px 26px -10px #000;transition:transform .45s var(--unfold)}
 .play svg{width:22px;height:22px;margin-left:3px}
 .play:before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px #25d366;animation:ring 2.4s ease-out infinite}
+/* The card that books with Henry (08-12-2026): a calendar, not a play triangle (which sits 3px off to look centred). */
+.tag[data-book] svg{width:14px;height:14px}
+.play[data-book] svg{width:24px;height:24px;margin-left:0}
 .guide:hover .play{transform:scale(1.1)}
 .guides li:not(:first-child) .play:before{animation-delay:1.2s}
 .all{display:inline-flex;align-items:center;gap:12px;margin-top:40px;min-height:48px;font-size:16px;font-weight:700;color:#f6f8f7!important;border-bottom:2px solid #25d36666}

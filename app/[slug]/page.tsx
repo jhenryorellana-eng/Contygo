@@ -1,5 +1,6 @@
 /* El link de cada servicio (/visa-juvenil, /apelacion-bia, /llc-florida…): para los anuncios y para mandárselo
    a un cliente. Abre la landing con la guía del servicio ya en pantalla —vídeo → conversación → contrato—.
+   /preparacion-de-audiencia (y /audiencia) abre las dos audiencias, para reservar con Henry (lib/contygo-citas.ts).
    Los servicios que tenían página en el embudo antiguo conservan su dirección (legacySlug); los alias de
    next.config.mjs, incluido el slug de contygo.app, redirigen aquí. Su og:image es la vista previa que muestra
    WhatsApp (scripts/build-share-previews.mjs). */
@@ -9,6 +10,7 @@ import ContygoLanding from "@/components/contygo/v7/ContygoLanding";
 import { CONTYGO_SERVICES } from "@/lib/contygo-catalog";
 import { getServiceGuideUrl } from "@/lib/contygo";
 import { getRebuildServiceFilm } from "@/lib/contygo-rebuild-media";
+import { isBookedWithHenry } from "@/lib/contygo-citas";
 
 // Solo existen los links del catálogo; el resto → 404.
 export const dynamicParams = false;
@@ -22,8 +24,11 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   const service = findService(params.slug);
   if (!service) return {};
   const title = `${service.name} · ContyGo`;
-  // Only a service whose guide has a film promises a video; the rest open on the questions.
-  const description = getRebuildServiceFilm(service.id).src
+  // Only a service whose guide has a film promises a video; the rest open on the questions. Preparación de Audiencia has
+  // no guide (08-12-2026): its link opens the two hearings, to book the session with Henry.
+  const description = isBookedWithHenry(service.id)
+    ? `Elige tu próxima audiencia, la segunda o la tercera, y reserva tu sesión con Henry Orellana: tú escoges el día y la hora.`
+    : getRebuildServiceFilm(service.id).src
     ? `Mira la guía en vídeo de ${service.name} y conoce su proceso paso a paso. Con el precio y tu contrato a la vista, decides cuándo empezar.`
     : `Conoce ${service.name} y su proceso paso a paso. Con el precio y tu contrato a la vista, decides cuándo empezar.`;
   const url = `/${params.slug}`;

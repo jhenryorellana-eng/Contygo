@@ -1,0 +1,43 @@
+/* La ventana de la Preparación de Audiencia (HearingDialog.tsx): cabecera marina con la pregunta, y debajo, sobre el
+   papel de la página, las dos audiencias. En el celular, una hoja que sube desde abajo. */
+.dialog{box-sizing:border-box;width:min(860px,calc(100vw - 40px));max-width:none;max-height:min(760px,calc(100dvh - 40px));margin:auto;padding:0;border:0;border-radius:26px;background:var(--bg,#fff);color:var(--ink,#061b3d);overflow:hidden;box-shadow:0 30px 110px #000c2059;font-family:var(--font-contygo-body),sans-serif}
+.dialog[open]{display:flex;flex-direction:column}
+.dialog::backdrop{background:#04122bc7}
+.dialog:focus{outline:none}
+.sheet{display:flex;flex-direction:column;min-height:0;flex:1}
+
+.head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:16px 14px 16px 16px;background:#061b3d;color:#fff}
+.art{display:block;width:56px;height:56px;object-fit:contain}
+.title{min-width:0}
+.title p{margin:0 0 3px;font-size:13.5px;font-weight:700;line-height:1.25;color:#c5d3e8}
+.title h2{margin:0;font:800 clamp(21px,5.9vw,30px)/1.1 var(--font-contygo-heading),sans-serif;letter-spacing:-.015em;color:#fff;text-wrap:balance}
+.close{display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:#ffffff1f;color:#fff;cursor:pointer}
+.close svg{width:20px;height:20px}
+.close:focus-visible{outline:3px solid #25d366;outline-offset:2px}
+@media(hover:hover){.close:hover{background:#ffffff33}}
+
+.body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px max(18px,env(safe-area-inset-bottom))}
+
+/* The page's dark tone: the window keeps the navy, a step deeper than its cards. */
+:global([data-contygo-theme=dark]) .dialog{background:#061b3d;box-shadow:0 0 0 1px #ffffff1f,0 30px 110px #000000b3}
+:global([data-contygo-theme=dark]) .head{background:#04122b}
+
+@media(min-width:761px){
+  .head{gap:16px;padding:22px 20px 22px 26px}
+  .art{width:72px;height:72px}
+  .title p{font-size:14.5px}
+  .body{padding:22px 26px 24px}
+}
+/* A phone: a sheet from the bottom, as tall as it needs and never taller than the screen. The question takes the whole
+   width under the service's name, so it reads in one line. */
+@media(max-width:760px){
+  .dialog{width:100vw;max-height:100dvh;margin:auto 0 0;border-radius:24px 24px 0 0}
+  .head{grid-template-areas:"art name close" "ask ask ask";row-gap:8px;padding:12px 12px 14px 16px}
+  .art{grid-area:art;width:42px;height:42px}
+  .title{display:contents}
+  .title p{grid-area:name;margin:0}
+  .title p span{display:block}
+  .title h2{grid-area:ask}
+  .close{grid-area:close}
+  .body{padding-top:14px}
+}

@@ -1,5 +1,7 @@
 # Preparación de Audiencia con Henry Orellana
 
+> **Desde el 08-12-2026 este servicio se reserva en Citas con Henry**, no en la landing: ni vídeos, ni preguntas, ni contrato de ContyGo. Lo vigente está en «Reserva directa con Henry (08-12-2026)», al final. Lo demás de este documento describe el flujo anterior, que sigue en el código pero ya no se alcanza desde la página.
+
 Servicio añadido el 12 de octubre de 2026 como quinto destacado de la página principal. La información sale de [links.usalatinoprime.com](https://links.usalatinoprime.com): es una sesión individual de 45 minutos con Henry Orellana, en español, con dos precios según la audiencia:
 
 | Paquete | Audiencia | Precio | Qué se trabaja |
@@ -48,3 +50,37 @@ El criterio es el de [la página de la asesoría](https://links.usalatinoprime.c
 ## Simulador
 
 `scripts/contygo-mock-server.cjs` reproduce el servicio como está en producción: los dos paquetes, las dos preguntas, la regla de 7 días, `allowedPlanIds` y el `422 PLAN_NOT_ALLOWED`. El código de prueba es `481920`. Enlace directo: `/preparacion-de-audiencia` (también `/preparacion-audiencia` y `/audiencia`).
+
+## Reserva directa con Henry (08-12-2026)
+
+El dueño: «quiero cambiar el flujo de la preparación de audiencia, que vaya directo a separar en calendario una cita con Henry… más sencillo, sin que pase el flujo de los videos y eso, solo las 2 etapas, un flujo rápido de elegir cuál de las 2 etapas y que separe la agenda con Henry y que vaya al pago con Zelle». Eligió que la reserva se haga en **Citas con Henry** (citas.contygo.app, otro proyecto), que ya tiene la agenda de Henry, cobra por Zelle y confirma por correo. Para este servicio queda sin efecto la regla «todo flujo termina en el contrato».
+
+**Qué ve la persona.** Una sola pregunta, «¿Cuál es tu próxima audiencia?», y dos tarjetas en su orden, unidas por el hilo verde: «Segunda audiencia, la preliminar» y «Tercera audiencia, la de mérito». Cada una dice qué se trabaja, su precio y los minutos de la sesión, y toda la tarjeta se toca («Elegir día y hora»). Debajo: «Después eliges tu día y tu hora en la agenda de Henry y pagas por Zelle», el próximo horario libre (en la hora de la persona), el criterio para no equivocarse (preliminar = segunda; de mérito = tercera, el de `hearing-intake.ts`) y el aviso legal de siempre. Al tocar una, el navegador va, en la misma pestaña, a `citas.contygo.app/reservar?servicio=segunda` o `…=tercera`.
+
+**De dónde salen el precio y el horario.** De Citas, nunca del catálogo de ContyGo: lo que se cobra lo decide Citas.
+
+- `lib/contygo-citas.ts`: los enlaces (`hearingBookingUrl`, con `utm_source=landing` y el lugar de la página en `utm_medium`), los textos y `readHearingBooking`, que revisa la respuesta de Citas antes de que nada llegue a la pantalla (centavos enteros, los dos códigos, un horario que aún no pasó). Lo que no cuadra es «sin datos».
+- `lib/contygo-citas-server.ts` y `GET /api/citas/audiencia`: le piden a Citas `GET {CITAS_URL}/api/audiencia` con 4 s de plazo. Una consulta por minuto y por instancia (15 s tras un fallo); el CDN guarda la respuesta ese mismo tiempo. Siempre responde 200.
+- **Sin datos** (Citas caída, lenta, sin esa ruta o con otra forma) las tarjetas van **sin precio, sin minutos y sin horario**, y los enlaces siguen funcionando. No se enseña ninguna cifra que Citas no haya dado.
+- `CITAS_URL` (solo servidor) es opcional: sin ella vale `https://citas.contygo.app`. Solo se acepta `https`, o `http` en `localhost`/`127.0.0.1` fuera de producción (para probar contra la reserva local, `CITAS_URL=http://localhost:3200`).
+
+**Dónde aparece.** `components/contygo/audiencia/`: `HearingChooser` (las dos tarjetas), `HearingDialog` (la ventana de la página; en el celular, una hoja que sube) y `useHearingBooking` (una sola petición por página).
+
+| Entrada | Qué pasa ahora |
+|---|---|
+| Tarjeta del servicio en la página, su fila en los tramos y la tarjeta del cierre | Abren la ventana del selector. `ContygoLanding` es el punto único: para este servicio monta `HearingDialog` en vez de la guía (`ServiceCinemaDialog`). En el cierre, la tarjeta dice «Reserva con Henry» y lleva un calendario en vez de «Guía en vídeo» |
+| `/preparacion-de-audiencia`, `/preparacion-audiencia`, `/audiencia` y `/?servicio=preparacion-audiencia` | Abren la landing con el selector encima. La vista previa del link ya no promete vídeo ni contrato |
+| Asistente escrito (`LandingChat`) | «Tengo audiencia en corte», o cualquier camino que lleve a este servicio, enseña el selector dentro de la conversación. En su tarjeta el botón es «Elegir mi audiencia»; no hay «Revisar si califico», ni vídeo, ni contrato |
+| Carta del equipo (`/links`) | El mensaje para el cliente dice «Elige tu audiencia y reserva tu hora con Henry aquí:» con el mismo link, `landing.contygo.app/audiencia` |
+
+Lo que sabe el asistente (`service-faq.ts`, `landing-chat.ts`) dice que se reserva directo en la agenda de Henry; ya no dice «desde $…» del catálogo para este servicio ni la regla de los 7 días, que era de la plataforma.
+
+**Lo que quedó fuera de uso** (sigue en el código y en sus pruebas, pero la página ya no llega a ello para este servicio): las tres preguntas (`lib/agent/hearing-intake.ts` y su parte de `/api/agent/service-intake`), la pregunta del guion sobre el I-589 (`service-scripts.ts`), los dos vídeos (`PREPARACION_AUDIENCIA_VIDEO` y `…_VIDEO_2`, los archivos siguen en `public/contygo/films`), el cierre «Hablar con Henry» y el paquete por audiencia en la ficha del contrato. El servicio sigue existiendo en la plataforma contygo: quien llame a su API todavía puede crear ese contrato; apagarlo allá es decisión del dueño.
+
+**Pendiente o a la vista.**
+
+- El «desde» que muestran las tarjetas del catálogo y del cierre para este servicio todavía sale del catálogo de ContyGo (hoy coincide con Citas: $150). Si Henry cambia el precio en Citas, hay que cambiarlo también en la plataforma o quitar ese «desde».
+- La lista «Copiar requisitos» de `/links` para este servicio sigue siendo el borrador «Documentos para el contrato…»: ya no hay contrato; falta que Henry diga qué se le pide a quien reserva.
+- No se mide el toque en una audiencia con un evento propio de Meta: al abrir el selector sale el `ViewContent` de siempre.
+
+Pruebas: `tests/audiencia-citas.test.cjs`.

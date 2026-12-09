@@ -1,0 +1,96 @@
+/* Las dos audiencias, en su orden, unidas por el hilo verde (HearingChooser.tsx). Colores de la marca: marino, verde,
+   azul y papel. Toma los tonos de la página que lo aloja (claro u oscuro) y, sin ella, los del modo claro. */
+.chooser{--h-ink:var(--ink,#061b3d);--h-muted:var(--muted,#4f5d73);--h-card:var(--sheet,#fff);--h-soft:var(--soft,#f6f8f7);--h-line:var(--line-strong,#061b3d33);--h-green:#25d366;--h-accent:var(--accent,#087f46);--h-second:#14407f;--h-third:#061b3d;
+  container-type:inline-size;display:grid;gap:14px;font-family:var(--font-contygo-body),sans-serif;color:var(--h-ink);text-align:left;line-height:1.4}
+.chooser *{box-sizing:border-box}
+.chooser p{margin:0}
+
+/* The thread: a node beside each hearing and the line from the second to the third. */
+.stages{list-style:none;margin:0;padding:0 0 0 26px;display:grid;gap:12px}
+.stages li{position:relative;min-width:0}
+.stages li::before{content:"";position:absolute;left:-25px;top:31px;width:14px;height:14px;border-radius:50%;background:var(--h-card);border:3.5px solid var(--h-green);z-index:1;animation:nodeIn .4s calc(.15s + var(--n,0)*.5s) cubic-bezier(.2,.9,.25,1.3) both}
+.stages li:first-child::after{content:"";position:absolute;left:-19.5px;top:38px;width:3px;height:calc(100% + 12px);border-radius:2px;background:var(--h-green);transform-origin:top;animation:threadDown .5s .3s ease-out both}
+@keyframes nodeIn{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes threadDown{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes threadAcross{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* One hearing: the whole card is the link. */
+.stage{display:grid;gap:8px;height:100%;padding:14px;border-radius:20px;background:var(--h-card);border:1.5px solid var(--h-line);color:inherit;text-decoration:none;box-shadow:0 1px 0 #061b3d0d,0 18px 34px -26px #061b3d73;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;-webkit-tap-highlight-color:transparent}
+.stage:active{transform:scale(.985)}
+.stage:focus-visible{outline:3px solid var(--h-accent);outline-offset:3px}
+@media(hover:hover){.stage:hover{border-color:var(--h-green);transform:translateY(-2px);box-shadow:0 1px 0 #061b3d0d,0 26px 40px -24px #061b3d8c}}
+.top{display:flex;align-items:center;gap:12px;min-width:0}
+.ordinal{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:var(--h-second);color:#fff;font:800 19px/1 var(--font-contygo-heading),sans-serif;letter-spacing:-.01em}
+.stage[data-stage=tercera] .ordinal{background:var(--h-third)}
+.name{display:grid;flex:1;min-width:0}
+.name strong{font:800 19px/1.15 var(--font-contygo-heading),sans-serif;letter-spacing:-.01em}
+.name em{font-style:normal;font-size:14.5px;font-weight:700;color:var(--h-muted)}
+.price{flex:none;font:800 27px/1 var(--font-contygo-heading),sans-serif;letter-spacing:-.02em}
+/* While Citas answers, the price's place waits (it never shows a number of its own). */
+.pricePending{flex:none;width:62px;height:24px;border-radius:8px;background:linear-gradient(100deg,var(--h-soft) 30%,var(--h-line) 50%,var(--h-soft) 70%) 0 0/220% 100%;animation:waiting 1.2s linear infinite}
+@keyframes waiting{to{background-position:-220% 0}}
+.work{font-size:15.5px}
+.length{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--h-muted)}
+.length svg{flex:none;width:16px;height:16px}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;align-self:end;min-height:46px;margin-top:2px;padding:0 14px;border-radius:14px;background:var(--h-green);color:#061b3d;font-size:16.5px;font-weight:800}
+.go svg{flex:none;width:20px;height:20px}
+
+/* What comes next, and Henry's next free time. */
+.after{display:grid;gap:4px;padding:12px 14px;border-radius:16px;background:var(--h-soft)}
+.next{font-size:15.5px;font-weight:700}
+.slot{font-size:14.5px;color:var(--h-muted)}
+.slot b{color:var(--h-accent);font-weight:800}
+.slot span{white-space:nowrap}
+.help{font-size:14.5px;color:var(--h-muted)}
+.legal{padding-top:10px;border-top:1px solid var(--line,#061b3d1a);font-size:12.5px;color:var(--h-muted)}
+
+/* Wide enough for the two side by side: the thread runs across, above them. */
+@container (min-width:620px){
+  .stages{grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 0}
+  .stages li::before{left:calc(50% - 7px);top:-24px}
+  .stages li:first-child::after{left:50%;top:-18.5px;width:calc(100% + 16px);height:3px;transform-origin:left;animation-name:threadAcross}
+  .stage{padding:18px;gap:10px}
+  .ordinal{width:54px;height:54px;font-size:21px}
+  .name strong{font-size:21px}
+  .price{font-size:31px}
+  .work{font-size:16px}
+  .go{min-height:50px}
+}
+
+/* A phone: a little tighter, so the two hearings and what comes next fit on one screen; on the narrowest, the name
+   and the price still share a line. */
+@container (max-width:460px){
+  .stage{padding:13px;gap:7px}
+  .work{font-size:15px}
+  .go{min-height:44px}
+}
+@container (max-width:345px){
+  .top{gap:10px}
+  .ordinal{width:42px;height:42px;border-radius:13px;font-size:17px}
+  .name strong{font-size:17.5px}
+  .price{font-size:24px}
+}
+
+/* Inside the assistant: tighter, and the conversation's own thread is already there. */
+.chooser[data-compact]{gap:10px}
+.chooser[data-compact] .stages{padding:0;gap:10px}
+.chooser[data-compact] .stages li::before,.chooser[data-compact] .stages li:first-child::after{content:none}
+.chooser[data-compact] .stage{padding:12px;gap:6px;border-radius:18px}
+.chooser[data-compact] .ordinal{width:42px;height:42px;border-radius:13px;font-size:17px}
+.chooser[data-compact] .name strong{font-size:17.5px}
+.chooser[data-compact] .price{font-size:23px}
+.chooser[data-compact] .work{font-size:14.5px}
+.chooser[data-compact] .go{min-height:44px;font-size:15.5px}
+.chooser[data-compact] .after{padding:10px 12px}
+.chooser[data-compact] .next{font-size:14.5px}
+.chooser[data-compact] .help{font-size:13.5px}
+
+/* The page's dark tone: the hearing's tile keeps its step of blue, a little lighter to stand off the card. */
+:global([data-contygo-theme=dark]) .chooser{--h-second:#1a4c9a;--h-third:#12325f}
+:global([data-contygo-theme=dark]) .stage{box-shadow:0 1px 0 #ffffff0f,0 18px 34px -26px #000000b3}
+:global([data-contygo-theme=dark]) .ordinal{box-shadow:inset 0 0 0 1px #ffffff2e}
+
+@media(prefers-reduced-motion:reduce){
+  .stages li::before,.stages li:first-child::after,.pricePending{animation:none}
+  .stage{transition:none}
+}

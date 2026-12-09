@@ -83,7 +83,7 @@ npm start        # también en el puerto 3001
 | Grupo | Variables |
 | --- | --- |
 | **Obligatorias en producción** | `CONTYGO_API_KEY`, `LANDING_TOKEN_SECRET` (32 caracteres o más), `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `GEMINI_API_KEY`, `NEXT_PUBLIC_SITE_URL` |
-| Opcionales | `CONTYGO_CHECKOUT_ENABLED` (`0` apaga la contratación), `CONTYGO_WEBHOOK_SECRET`, los `GEMINI_*` de modelo y voz, las de Meta (abajo), las del vídeo (abajo), `AGENT_PREVIEW` |
+| Opcionales | `CONTYGO_CHECKOUT_ENABLED` (`0` apaga la contratación), `CONTYGO_WEBHOOK_SECRET`, los `GEMINI_*` de modelo y voz, las de Meta (abajo), las del vídeo (abajo), `AGENT_PREVIEW`, `CITAS_URL` (dónde se reserva la Preparación de Audiencia; sin ella, `https://citas.contygo.app`) |
 | **Nunca en producción** | `CONTYGO_API_BASE` y `CONTYGO_ALLOW_WRITES`: sirven para el simulador o el contygo de desarrollo, y abren las escrituras |
 | Legado de UsaLatinoPrime: **no se configuran** en el proyecto de ContyGo | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_ADMIN_SECRET`, `ADMIN_PASSWORD` |
 

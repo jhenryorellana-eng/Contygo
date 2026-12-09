@@ -115,7 +115,9 @@ export function hearingFinish(outcome: HearingOutcome) {
   return `${PLAN_LINE[outcome.kind]}${soon} ${NEXT_VIDEO}`;
 }
 
-const LEGAL = "Henry es consultor de inmigración registrado en Utah, no abogado: la sesión es orientación personal y no incluye representación legal.";
+/** (Also on the hearing chooser of 08-12-2026, lib/contygo-citas.ts: a test keeps the two equal.) */
+export const HEARING_LEGAL = "Henry es consultor de inmigración registrado en Utah, no abogado: la sesión es orientación personal y no incluye representación legal.";
+const LEGAL = HEARING_LEGAL;
 const UNSURE = "Si no estás seguro de cuál es tu audiencia, escríbele a Henry antes de reservar.";
 
 /** The orientation at the end («Ver mi orientación inicial»): which preparation fits and why. */

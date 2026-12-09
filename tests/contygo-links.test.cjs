@@ -132,8 +132,11 @@ test('la vista previa de WhatsApp: nombre del servicio e imagen propia de 1200×
     assert.equal(image.url, `/contygo/compartir/${service.id}.jpg`);
     assert.deepEqual(jpegSize(path.join(root, 'public', image.url)), { width: 1200, height: 630 }, service.id);
     assert.deepEqual(metadata.twitter.images, [image.url]);
-    // Solo promete un vídeo el servicio que lo tiene; los demás abren directamente en las preguntas.
-    assert.equal(metadata.description.includes('guía en vídeo'), Boolean(getRebuildServiceFilm(service.id).src), service.id);
+    // Solo promete un vídeo el servicio que lo tiene; los demás abren directamente en las preguntas. La Preparación de
+    // Audiencia no promete ni vídeo ni contrato: desde el 08-12-2026 su link abre las dos audiencias, para reservar con Henry.
+    const booked = service.id === 'preparacion-audiencia';
+    assert.equal(metadata.description.includes('guía en vídeo'), !booked && Boolean(getRebuildServiceFilm(service.id).src), service.id);
+    if (booked) assert.match(metadata.description, /reserva tu sesión con Henry Orellana/);
   }
 });
 

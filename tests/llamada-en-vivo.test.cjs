@@ -5,6 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('node:module');
+const fs = require('node:fs');
+const path = require('node:path');
 const { ids, mockFetch, contygoDefaults, browser, freshModules } = require('./helpers/contygo-harness.cjs');
 const { COST_REPLY } = require('../lib/agent/doubts.ts');
 const config = require('../lib/agent/live-call-config.ts');
@@ -21,7 +23,7 @@ Module._load = function (request, ...args) { return request === '@/lib/agent/ser
 for (const path of ['../lib/agent/doubts.ts', '../lib/agent/voiced-reply.ts', '../app/api/agent/service-intake/route.ts']) delete require.cache[require.resolve(path)];
 const intakeRoute = require('../app/api/agent/service-intake/route.ts');
 const callRoute = require('../app/api/agent/live-call/route.ts');
-const { LIVE_CALL_TOOLS, liveCallInstruction, liveCallConfig } = require('../lib/agent/live-call.ts');
+const { LIVE_CALL_TOOLS, LIVE_GUIDE_TOOLS, liveCallInstruction, liveCallConfig } = require('../lib/agent/live-call.ts');
 Module._load = load;
 
 let b;
@@ -45,7 +47,11 @@ test('la ficha: un solo uso, minutos de vida, y dentro el modelo, la voz, las re
   assert.equal(locked.config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, config.LIVE_CALL_VOICE);
   assert.match(locked.config.systemInstruction, /«Apelación/);
   assert.ok(locked.config.systemInstruction.includes(COST_REPLY), 'de dinero no habla: la respuesta fija de siempre');
-  assert.deepEqual(locked.config.tools[0].functionDeclarations.map(tool => tool.name), [config.TOOL_ANSWER, config.TOOL_CONTACT, config.TOOL_CONTINUE]);
+  // La llamada de la guía solo evalúa (09-12-2026): no tiene con qué anotar los datos del contrato, que es otro link.
+  assert.deepEqual(locked.config.tools[0].functionDeclarations.map(tool => tool.name), [config.TOOL_ANSWER, config.TOOL_CONTINUE]);
+  assert.equal(locked.config.systemInstruction.includes('LOS DATOS DEL CONTRATO'), false);
+  assert.equal(locked.config.systemInstruction.includes(config.TOOL_CONTACT), false);
+  assert.match(locked.config.systemInstruction, /aquí no se hace el contrato\. No pidas el nombre, el teléfono, el correo ni la dirección/);
   assert.equal(events.length, 0, 'ningún otro modelo interviene');
 });
 
@@ -178,7 +184,27 @@ test('el correo se confirma mirándolo: recién oído pide el «sí»; confirmad
   assert.equal(config.readCallContact({ telefono: '3855550123' }, heard.contact).confirm, null, 'solo cuando llega un correo');
   const tool = LIVE_CALL_TOOLS.find(item => item.name === config.TOOL_CONTACT);
   assert.equal(tool.parameters.properties.correo_confirmado.type, 'BOOLEAN');
-  assert.match(liveCallInstruction({ serviceName: 'Apelación', knowledge: '', today: '2026-12-03' }), /confirme mirándolo en la pantalla.*«correo_confirmado» en true/);
+  assert.match(liveCallInstruction({ serviceName: 'Apelación', knowledge: '', today: '2026-12-03', data: true }), /confirme mirándolo en la pantalla.*«correo_confirmado» en true/);
+});
+
+test('la llamada de la guía termina en las dudas: no pide los datos del contrato ni enseña su tarjeta (el contrato es otro link)', () => {
+  // El dueño, 09-12-2026: «hay un momento donde se cruza con la sección del contrato… casi al final, antes de pedir el nombre
+  // y el correo». Era la llamada: tras «no tengo dudas» pedía nombre, teléfono, correo y dirección, con la tarjeta de datos
+  // y «¿Está bien tu correo? Ahí te llega tu código para firmar».
+  const guide = liveCallInstruction({ serviceName: 'Visa Juvenil', knowledge: '', today: '2026-12-09' });
+  for (const gone of ['LOS DATOS DEL CONTRATO', config.TOOL_CONTACT, 'estado «datos»', 'código para firmar']) assert.equal(guide.includes(gone), false, gone);
+  assert.match(guide, /\nAL TERMINAR\n- En esta llamada solo revisas el caso con las preguntas y respondes dudas/);
+  assert.match(guide, /Nunca pidas número de seguro social/);
+  assert.deepEqual(LIVE_GUIDE_TOOLS.map(tool => tool.name), [config.TOOL_ANSWER, config.TOOL_CONTINUE]);
+  // Quien sí los pide es la asistente del contrato: sus reglas y su herramienta siguen enteras.
+  const withData = liveCallInstruction({ serviceName: '', knowledge: '', today: '2026-12-09', data: true });
+  assert.match(withData, /\nLOS DATOS DEL CONTRATO\n- Solo cuando un resultado tenga estado «datos»/);
+  assert.ok(LIVE_CALL_TOOLS.some(tool => tool.name === config.TOOL_CONTACT));
+  // La pantalla del evaluador: sin la etapa de datos, sin su tarjeta y sin el cuadro del correo.
+  const screen = fs.readFileSync(path.join(__dirname, '..', 'components/contygo/juvenil/VisaJuvenilExperience.tsx'), 'utf8');
+  for (const gone of ['TOOL_CONTACT', 'readCallContact', 'contactGroups', 'emailCheck', 'Escribir mis datos después', 'Escribe el dato', 'código para firmar', '"llena"', 'estado: "datos"']) assert.equal(screen.includes(gone), false, gone);
+  assert.match(screen, /function liveContinue\(\): LiveReply \{[^}]*\}[^}]*return farewell\(\);\s*\}/, '«No tengo dudas»: la despedida, y sigue la guía');
+  assert.equal(config.LIVE_EVALUATION_CONTACT_INTRO, undefined);
 });
 
 test('la pantalla de la llamada: cuatro datos con lo que se sabe de cada uno, y una frase a la vez', () => {

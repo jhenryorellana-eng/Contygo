@@ -44,7 +44,10 @@ export const INTAKE_FIELDS: readonly IntakeField[] = ["residence", "birthDate", 
 export const INTAKE_QUESTIONS: Readonly<Record<IntakeField, string>> = {
   residence: "¿El joven vive actualmente en Estados Unidos?",
   birthDate: "¿Cuál es la fecha de nacimiento del joven, con día, mes y año?",
-  state: "¿En qué estado de Estados Unidos vive el joven? Si aún no tiene un estado, puedes responder «Por confirmar».",
+  // Only the question (09-12-2026, the owner: «debe hacer la pregunta "en qué estado estás"», without the «si aún no
+  // tiene un estado, puedes responder Por confirmar» that followed it). Who said the youth does not live in the
+  // United States is not asked it at all (nextIntakeField).
+  state: "¿En qué estado de Estados Unidos vive el joven?",
   evidence: "¿Tienes pruebas o documentos sobre el abandono del joven por parte de uno o ambos padres?",
   witness: "¿Puedes conseguir testigos que declaren sobre el abandono?",
 };
@@ -141,6 +144,8 @@ export function sanitizeIntakeAnswers(value: unknown, date = todayISO()): Intake
   if (!value || typeof value !== "object" || Array.isArray(value)) return result;
   for (const field of INTAKE_FIELDS) {
     if (field === "witness" && result.evidence === true) break;
+    // Outside the United States there is no state to ask for: the question is not asked, and an answer to it is not kept.
+    if (field === "state" && result.residence === false) continue;
     if (!Object.prototype.hasOwnProperty.call(value, field)) break;
     const answer = validateIntakeAnswer(field, (value as Record<string, unknown>)[field], date);
     if (answer === null) break;
@@ -152,7 +157,7 @@ export function sanitizeIntakeAnswers(value: unknown, date = todayISO()): Intake
 export function nextIntakeField(answers: IntakeAnswers): IntakeField | null {
   if (typeof answers.residence !== "boolean") return "residence";
   if (!isValidBirthDate(answers.birthDate)) return "birthDate";
-  if (validateIntakeAnswer("state", answers.state) === null) return "state";
+  if (answers.residence !== false && validateIntakeAnswer("state", answers.state) === null) return "state";
   if (typeof answers.evidence !== "boolean") return "evidence";
   if (answers.evidence === false && typeof answers.witness !== "boolean") return "witness";
   return null;

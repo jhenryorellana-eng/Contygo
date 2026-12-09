@@ -146,14 +146,16 @@ export function visaAnswers(input: unknown): IntakeAnswers {
 export const prefixVisaAnswers = (answers: IntakeAnswers): ServiceAnswers =>
   Object.fromEntries(Object.entries(answers).map(([field, value]) => [visaId(field as IntakeField), value]));
 
-/** Preguntas de la entrevista que siguen en juego: testigos solo aparece si no hay pruebas. */
+/** Preguntas de la entrevista que siguen en juego: testigos solo aparece si no hay pruebas, y el estado no se pregunta
+ *  a quien dijo que el joven no vive en Estados Unidos. */
 export const visaQuestions = (answers: IntakeAnswers): IntakeQuestion[] =>
-  INTAKE_FIELDS.filter(field => field !== "witness" || answers.evidence === false).map(field => ({
+  INTAKE_FIELDS.filter(field => field === "witness" ? answers.evidence === false : field !== "state" || answers.residence !== false).map(field => ({
     id: visaId(field),
     kind: field === "birthDate" ? "date" : field === "state" ? "state" : "yesno",
     text: INTAKE_QUESTIONS[field],
     ...(field === "birthDate" ? { dateMode: "birthdate" } : {}),
-    ...(field === "state" ? { options: VISA_STATE_OPTIONS, allowUnknown: true } : {}),
+    // (Sin «Aún no lo sé», 09-12-2026: la pregunta es solo en qué estado vive.)
+    ...(field === "state" ? { options: VISA_STATE_OPTIONS } : {}),
   }));
 
 /** Una respuesta de la entrevista se valida con sus reglas originales; la fecha de prioridad, con las suyas; las del catálogo, con las de contygo. */

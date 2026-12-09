@@ -29,7 +29,7 @@ import FilmControls from "../rebuild/FilmControls";
 import { useVideoWaiting } from "../rebuild/useVideoWaiting";
 import { trackJourney } from "@/lib/meta/pixel-client";
 import { useLiveCall } from "./useLiveCall";
-import { LIVE_CALL_VOICE, LIVE_CALL_VOICES, LIVE_EVALUATION_CONTACT_INTRO, LIVE_EVALUATION_CONTACT_MORE, LIVE_FAREWELL, LIVE_SLIP_FIX, TOOL_ANSWER, TOOL_CONTACT, TOOL_CONTINUE, contactDisplayName, contactGroups, lastSentence, liveEvaluationContactDone, liveQuestion, liveSlip, liveTurnReply, readCallContact, type CallContact, type LiveReply } from "@/lib/agent/live-call-config";
+import { LIVE_CALL_VOICE, LIVE_CALL_VOICES, LIVE_FAREWELL, LIVE_SLIP_FIX, TOOL_ANSWER, TOOL_CONTINUE, lastSentence, liveQuestion, liveSlip, liveTurnReply, type CallContact, type LiveReply } from "@/lib/agent/live-call-config";
 import s from "./VisaJuvenilExperience.module.css";
 
 type Phase = "watch" | "packing" | "interview";
@@ -47,8 +47,9 @@ const NO_MORE_DOUBTS = /^(no|nop|ninguna|ninguno|nada|no,? gracias|no tengo( m[a
 /* At the end of the questions (21-10-2026) the person may ask anything before the closing film: what the assistant
    says then lives in lib/agent/call-time.ts, which the server also voices. */
 /** The voice ring around the assistant: one bar per step, each with its own reach so the ring never moves as a block. */
-/** The clay scenes of the call (public/contygo/v8/viaje, the ones of «Haz tu contrato tú mismo»). */
-const CALL_SCENES = ["tocas", "respondes", "llena"] as const;
+/** The clay scenes of the call (public/contygo/v8/viaje): it rings, it asks. (The third, the one that fills in the
+    contract, belongs to the contract's assistant: this call takes no data.) */
+const CALL_SCENES = ["tocas", "respondes"] as const;
 /** A reply's own voice that will not be played: the rest of its stream is let go. */
 const dropVoice = (voice?: Response) => { void voice?.body?.cancel().catch(() => undefined); };
 /** The reply's own voice, when it says exactly what the screen shows; otherwise it is let go and the voice is asked for. */
@@ -68,7 +69,7 @@ const DOUBT_SILENCE_MS = 2000;
 const VOICE_LATE_MS = 2500;
 const clockOf = (ms: number) => { const seconds = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`; };
 
-type Props = { film: RebuildFilm; nextFilm: RebuildFilm; initialSession: VisaIntakeSession | null; onSessionChange: (session: VisaIntakeSession) => void; onPhaseChange: (phase: Phase) => void; onContinue: () => void; visualTheme?: VisaVisualTheme; replayCompletion?: boolean; serviceId?: string; serviceName?: string; /** «Ya conozco mi caso»: the way back to the full guide, starting with the service's film. */ onWatchFilm?: () => void; /** The conversation already sends this person to an advisor: the live call does not ask for the contract's data. */ needsAdvisor?: (session: VisaIntakeSession) => boolean };
+type Props = { film: RebuildFilm; nextFilm: RebuildFilm; initialSession: VisaIntakeSession | null; onSessionChange: (session: VisaIntakeSession) => void; onPhaseChange: (phase: Phase) => void; onContinue: () => void; visualTheme?: VisaVisualTheme; replayCompletion?: boolean; serviceId?: string; serviceName?: string; /** «Ya conozco mi caso»: the way back to the full guide, starting with the service's film. */ onWatchFilm?: () => void; };
 /** Off production, the page lets one try the call's voices (and the server accepts the one asked for). */
 const DEV = process.env.NODE_ENV !== "production";
 /** Local page only: `window.__contygoCorte = "palabra"` makes the watch cut the assistant at that word, to try the cut
@@ -90,7 +91,7 @@ function Nucleus() {
   return <div className={s.nucleus} aria-hidden="true"><img src="/contygo/brand/logo-dark.png" alt="" draggable={false}/></div>;
 }
 
-export default function VisaJuvenilExperience({ film, nextFilm, initialSession, onSessionChange, onPhaseChange, onContinue, visualTheme = "lagoon", replayCompletion = false, serviceId = "visa-juvenil", serviceName = "Visa Juvenil", onWatchFilm, needsAdvisor }: Props) {
+export default function VisaJuvenilExperience({ film, nextFilm, initialSession, onSessionChange, onPhaseChange, onContinue, visualTheme = "lagoon", replayCompletion = false, serviceId = "visa-juvenil", serviceName = "Visa Juvenil", onWatchFilm}: Props) {
   const [session, setSession] = useState<VisaIntakeSession>(() => initialSession ?? emptySession());
   const sessionRef = useRef(session);
   const [phase, setPhase] = useState<Phase>(initialSession?.watched ? "interview" : "watch");
@@ -313,19 +314,12 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
      (no microphone, no credit) or drops, the conversation goes on as before, from the same question. */
   /** What is being said right now, as it is heard: the assistant's words and the person's. */
   const [liveCaption, setLiveCaption] = useState({ agent: "", user: "" });
-  /** After the questions come the doubts, and then the person's data for the contract. */
-  const [liveStage, setLiveStage] = useState<"questions" | "doubts" | "contact">("questions");
   /** The assistant is saying its last words: when they end, the call ends and the guide goes on. */
   const hangUp = useRef(false);
   /** The line opened in this conversation: a drop is taken up by the written conversation. */
   const liveOpened = useRef(false);
   /** The line closed because nobody was talking: «Hablar» opens it again, at the same question. */
   const [liveAsleep, setLiveAsleep] = useState(false);
-  /** An e-mail just heard, waiting for the person's «sí, está bien»: it is shown large, to be confirmed by sight. */
-  const [emailCheck, setEmailCheck] = useState<string | null>(null);
-  const emailCheckRef = useRef<string | null>(null); emailCheckRef.current = emailCheck;
-  /** The datum the card shows: the one being asked, or the one just written (it stays a moment, to be seen). */
-  const [cardGroup, setCardGroup] = useState<string>("name");
   /** The words the server gave the assistant to say (they are never a slip), and the times it had to be cut. */
   const liveGiven = useRef<string[]>([]);
   const liveCuts = useRef({ now: false, count: 0 });
@@ -349,54 +343,20 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
     const answeredNow = before.question?.id === field && data.answers[field] !== undefined && data.answers[field] !== SKIPPED ? before.question : null;
     const current = sessionRef.current;
     updateSession({ ...current, summary: answeredNow ? withAnswer(current.summary, answeredNow, data.answers[field]) : current.summary, watched: true, answers: data.answers, complete, field: complete ? null : data.field, question: data.question, total: data.total, answered: data.answered, guidance: data.guidance ?? current.guidance, eligible: data.eligible ?? current.eligible, source: data.source, escalate: Boolean(data.escalate), unavailableOnline: data.unavailableOnline ?? current.unavailableOnline, priority: data.priority ?? current.priority, asylum: data.asylum ?? current.asylum, hearing: data.hearing ?? current.hearing });
-    if (complete) { heldField.current = null; setLiveStage("doubts"); }
+    if (complete) heldField.current = null;
     // A question this web cannot ask: the assistant says so and the call ends there, with WhatsApp on the screen.
     if (data.escalate) return farewell(data.message);
     return liveTurnReply({ complete, repeated: data.field === field, message: data.message, question: data.question }, complete ? closingSpeech(data, sent) : undefined);
   }
-  /** «No tengo dudas»: the person's data for the contract when it can be made online; otherwise the goodbye. */
+  /** «No tengo dudas»: the goodbye, and the guide goes on. The call takes no data (09-12-2026, the owner: «hay un momento
+      donde se cruza con la sección del contrato»): until then it went on to ask for the contract's data — name, phone,
+      e-mail, address — before the screen that asks for the name and the e-mail. The contract is its own link. */
   function liveContinue(): LiveReply {
     const current = sessionRef.current;
     if (!current.complete) return { estado: "repetir", di: "Todavía falta responder la pregunta en curso.", pregunta_en_curso: current.question ? liveQuestion(current.question) : null };
-    const online = current.eligible !== false && !current.escalate && !current.unavailableOnline && !needsAdvisor?.(current);
-    const { missing, next } = readCallContact({}, current.contact);
-    if (!online || !missing.length) return farewell();
-    setLiveStage("contact");
-    return current.contact?.firstName
-      ? { estado: "datos", di: `${LIVE_EVALUATION_CONTACT_MORE} ${next}`, faltan: missing }
-      : { estado: "datos", di: LIVE_EVALUATION_CONTACT_INTRO, literal: true, faltan: missing };
-  }
-  /** The person's data as the assistant heard it. It stays in this browser: the next screen and the contract form show it. */
-  function liveContact(args: Record<string, unknown>): LiveReply {
-    const current = sessionRef.current;
-    const { contact, saved, rejected, missing, next, confirm } = readCallContact(args, current.contact);
-    updateSession({ ...current, contact, displayName: contactDisplayName(contact) || current.displayName, phone: contact.phone ?? current.phone, email: contact.email ?? current.email });
-    if (args.despues === true) { setEmailCheck(null); return farewell(); }
-    // The code to sign goes to the e-mail: the person sees it large and says (or taps) that it is right.
-    if (confirm) { setEmailCheck(confirm); return { estado: "confirmar_correo", correo: confirm, di: "Mira tu correo en la pantalla, está en grande. ¿Está bien?", literal: true }; }
-    if (contact.email && contact.email === emailCheckRef.current) setEmailCheck(null);
-    if (!missing.length && !rejected.length) return farewell(liveEvaluationContactDone(contact.firstName));
-    const again = rejected[0];
-    // (`di` is always something to SAY: given «Pregunta: …», the assistant read the word «pregunta» aloud.)
-    return { estado: "anotado", anotado: saved, ...(rejected.length ? { volver_a_pedir: rejected } : {}), faltan: missing, di: again ? `Perdona, ese dato no me quedó bien. ${again.pregunta}` : next };
-  }
-  /** The person's tap on the large e-mail: «Sí, está bien» goes on with what is missing; «Corregir» asks for it again. */
-  function confirmEmail(right: boolean) {
-    const email = emailCheckRef.current;
-    setEmailCheck(null);
-    if (!email) return;
-    if (right) {
-      const reply = liveContact({ correo: email, correo_confirmado: true });
-      given(reply.di);
-      if (!liveRef.current.tell(`(La persona miró su correo en la pantalla y tocó «Sí, está bien». Resultado: ${JSON.stringify(reply)})`)) endLiveCall();
-      return;
-    }
-    const current = sessionRef.current;
-    updateSession({ ...current, contact: { ...current.contact, email: undefined }, email: "" });
-    if (!liveRef.current.tell("(La persona tocó «Corregir»: su correo no estaba bien y se borró. Pídele que lo diga otra vez, despacio; dile que también puede tocar «Escribir» y escribirlo.)")) endLiveCall();
+    return farewell();
   }
   function endLiveCall() {
-    setEmailCheck(null);
     hangUp.current = false; liveOpened.current = false;
     liveRef.current.stop(); setLiveCaption({ agent: "", user: "" });
     const current = sessionRef.current;
@@ -406,7 +366,7 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
   /** The line could not open, or dropped. Before it opened, the conversation simply begins as before (beginConversation);
       after, it is taken up where it was. */
   function liveDown(reason: string) {
-    setLiveCaption({ agent: "", user: "" }); setEmailCheck(null);
+    setLiveCaption({ agent: "", user: "" });
     if (!alive.current) return;
     if (reason === "microphone") setMode("text");
     if (!liveOpened.current) return;
@@ -428,7 +388,7 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
   }
   const live = useLiveCall({
     onTool: async (name, args) => {
-      const reply: LiveReply = name === TOOL_ANSWER ? await liveAnswer(typeof args.valor === "string" ? args.valor.trim() : "") : name === TOOL_CONTACT ? liveContact(args) : name === TOOL_CONTINUE ? liveContinue() : { estado: "error" };
+      const reply: LiveReply = name === TOOL_ANSWER ? await liveAnswer(typeof args.valor === "string" ? args.valor.trim() : "") : name === TOOL_CONTINUE ? liveContinue() : { estado: "error" };
       if (DEV) console.debug("[llamada]", name, JSON.stringify(args), "→", JSON.stringify(reply));
       given(reply.di);
       return reply;
@@ -462,7 +422,6 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
   function liveOpening(greeting?: string) {
     const current = sessionRef.current;
     if (current.complete) {
-      if (liveStage === "contact") { const { missing } = readCallContact({}, current.contact); return `(La llamada se retomó. Sigue pidiendo los datos de la persona: falta ${missing.join(", ")}.)`; }
       return greeting ? `(La llamada acaba de conectar. Di tal cual: «${greeting}»)` : "(La llamada se retomó. Las preguntas ya terminaron: pregunta si le queda alguna duda.)";
     }
     const question = current.question && current.question.kind !== "unknown" ? JSON.stringify(liveQuestion(current.question)) : "ninguna";
@@ -482,11 +441,10 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
       liveRef.current.tell(`(La persona tocó su respuesta en la pantalla y ya quedó guardada: no la guardes otra vez. Resultado: ${JSON.stringify(reply)})`);
     } catch { if (alive.current) setError("No pudimos enviar esa respuesta. Sigue aquí; puedes volver a intentarlo."); }
   }
-  /** «No tengo dudas, seguir» or «Escribir mis datos después», tapped during the call. */
+  /** «No tengo dudas, seguir», tapped during the call. */
   function liveSkip() {
-    const label = liveStage === "contact" ? "Escribir mis datos después" : "No tengo dudas, seguir";
-    const reply = liveStage === "contact" ? farewell() : liveContinue();
-    if (!liveRef.current.tell(`(La persona tocó «${label}» en la pantalla. Resultado: ${JSON.stringify(reply)})`)) endLiveCall();
+    const reply = liveContinue();
+    if (!liveRef.current.tell(`(La persona tocó «No tengo dudas, seguir» en la pantalla. Resultado: ${JSON.stringify(reply)})`)) endLiveCall();
   }
   /** Local page only: the same call, with another of the voices. */
   function tryVoice(voiceId: string) {
@@ -512,7 +470,7 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
       const wantLive = mode === "voice" && !replayCompletion && !voiceRef.current.muted && !data.escalate && live.status !== "on";
       const base: VisaIntakeSession = { ...sessionRef.current, watched: true, answers: data.answers, field: complete ? null : data.field, question: data.question, total: data.total, answered: data.answered, complete, guidance: data.guidance, eligible: data.eligible ?? null, escalate: Boolean(data.escalate), unavailableOnline: data.unavailableOnline, priority: data.priority, asylum: data.asylum, hearing: data.hearing };
       if (wantLive) {
-        updateSession({ ...base, messages: [] }); hangUp.current = false; setLiveStage(complete ? "doubts" : "questions");
+        updateSession({ ...base, messages: [] }); hangUp.current = false;
         if (complete) heldField.current = null;
         const opening = startLive(spoken);
         if (Date.now() < ringUntil) await new Promise(resolve => window.setTimeout(resolve, ringUntil - Date.now()));
@@ -738,7 +696,7 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
 
   function restartAnswers() {
     request.current?.abort(); request.current = null; processing.current = false; completionTimeline.current?.kill(); setJourney("chat"); voice.stop(); microphone.cancel();
-    live.stop(); hangUp.current = false; liveOpened.current = false; setLiveCaption({ agent: "", user: "" }); setLiveStage("questions"); setLiveAsleep(false); setEmailCheck(null); setCardGroup("name"); liveCuts.current = { now: false, count: 0 }; liveGiven.current = [];
+    live.stop(); hangUp.current = false; liveOpened.current = false; setLiveCaption({ agent: "", user: "" }); setLiveAsleep(false); liveCuts.current = { now: false, count: 0 }; liveGiven.current = [];
     updateSession({ ...emptySession(), watched:true, displayName: sessionRef.current.displayName, phone: sessionRef.current.phone, email: sessionRef.current.email, contact: sessionRef.current.contact }); setBusy(false); setError(""); setDraft(""); setSpeechId(null); setShowHistory(false);
     opened.current = false; beginRef.current();
   }
@@ -820,35 +778,15 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
     microphone.cancel(); setMode("text");
     window.requestAnimationFrame(() => textInput.current?.focus({ preventScroll: true }));
   }
-  /** The assistant on the call (03-12-2026, the owner chose «la 2»): the clay scenes of «Haz tu contrato tú mismo» give
-      the voice a face — it rings, it asks, it writes — and the light behind them moves with whoever is talking. */
+  /** The assistant on the call (03-12-2026, the owner chose «la 2»): the clay scenes give the voice a face — it rings, it
+      asks — and the light behind them moves with whoever is talking. */
   const level = liveOn ? live.level : orbState === "listening" ? microphone.level : orbState === "speaking" ? voice.level : 0;
   const ringing = phase === "interview" && !session.messages.length && !liveCaption.agent;
-  const taking = liveOn && liveStage === "contact";
-  const sceneNow = ringing ? "tocas" : taking ? "llena" : "respondes";
+  const sceneNow = ringing ? "tocas" : "respondes";
   const caller = <div className={s.caller} data-state={ringing ? "ringing" : orbState} style={{ "--level": Math.min(1, level * 1.6).toFixed(3) } as CSSProperties}>
     <span className={s.callerHalo} aria-hidden="true"/>
     <div ref={orbTarget} className={s.callerScene}>{CALL_SCENES.map(name => <img key={name} src={`/contygo/v8/viaje/${name}.webp`} alt="" width={1254} height={1254} data-on={sceneNow === name || undefined} draggable={false}/>)}</div>
   </div>;
-  /* While the assistant takes the person's data, a card shows the datum in course: first what is being heard, then the
-     datum written, with its check (it stays a moment, to be seen), and a line of dots says how many are done. */
-  const groups = contactGroups(session.contact, emailCheck), groupNow = groups.find(group => !group.done) ?? groups[groups.length - 1];
-  const shownGroup = groups.find(group => group.id === cardGroup) ?? groupNow;
-  const hearing = shownGroup.id === groupNow.id && !shownGroup.done ? liveCaption.user : "";
-  const callCard = taking ? <div className={s.callCard} data-arrive>
-    <div className={s.datum} data-done={shownGroup.done || undefined}>
-      <small>{shownGroup.own}</small>
-      {shownGroup.value ? <b key={shownGroup.value}>{shownGroup.value}</b> : hearing ? <span>{hearing}</span> : <b><em aria-hidden="true"/></b>}
-      {shownGroup.done && <i aria-hidden="true"><Icon name="check"/></i>}
-    </div>
-    <ol className={s.beads} aria-label={`${groups.filter(group => group.done).length} de ${groups.length} datos`}>{groups.map(group => <li key={group.id} data-done={group.done || undefined} data-on={group.id === groupNow.id || undefined}><i aria-hidden="true">{group.done && <Icon name="check"/>}</i><span>{group.short}</span></li>)}</ol>
-  </div> : null;
-  const groupNowId = groupNow.id, shownDone = shownGroup.done;
-  useEffect(() => {
-    if (cardGroup === groupNowId) return;
-    const timer = window.setTimeout(() => setCardGroup(groupNowId), shownDone ? 2400 : 0);
-    return () => window.clearTimeout(timer);
-  }, [cardGroup, groupNowId, shownDone]);
   const mainAction = orbState === "listening" ? liveOn ? "Pausar" : "Enviar" : orbState === "speaking" ? "Interrumpir" : orbState === "thinking" ? "Un momento" : "Hablar";
   const voiceOff = liveOn ? live.muted : voice.muted;
   const voiceBar = <div className={s.voiceBar}>
@@ -920,7 +858,7 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
     <section ref={interview} className={s.interview} data-thinking={busy} aria-busy={busy} aria-hidden={phase!=="interview"||journey!=="chat"} aria-label="Orientación inicial con el asistente de ContyGo">
       <header className={s.chatBrand}><p className={s.callTitle}>Asistente de ContyGo</p><p className={s.callClock} aria-live="off">{ringing ? "Llamando…" : clockOf(clock)}</p>{asked&&totalQuestions>0&&<p className={s.callStep}>Pregunta {Math.min(answered + 1, totalQuestions)} de {totalQuestions}<i aria-hidden="true"><b style={{ width: `${Math.round(Math.min(answered, totalQuestions) / totalQuestions * 100)}%` }}/></i></p>}
         {DEV&&<p className={s.voicePick}><label>Voz (solo en local): <select value={callVoice} onChange={event => tryVoice(event.target.value)}>{LIVE_CALL_VOICES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><span>{liveOn ? "en vivo" : live.status === "connecting" ? "conectando…" : "sin línea en vivo"}</span></p>}</header>
-      <div className={s.conversation} data-busy={busy} data-card={taking || undefined}>
+      <div className={s.conversation} data-busy={busy}>
         <span className={s.srOnly} role="status">{answered} de {totalQuestions} respuestas completadas</span>
         {caller}
         {inChat&&<p className={s.voiceStatus} role="status" aria-live="polite">{orbLabel}</p>}
@@ -930,11 +868,10 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
           {messages.map(message=><div key={message.id} className={message.role==="agent"?s.agentMessage:s.userMessage}><p><span className={s.srOnly}>{message.text}</span><span className={s.messageMeasure} aria-hidden="true">{message.text}</span><span className={s.messageWords} aria-hidden="true">{revealText(message)}{message.id===speechId&&speaking&&voice.progress<.98&&<span className={s.cursor}/>}</span></p></div>)}
           {busy&&youSaid&&<p className={s.youSaid}><span>Tú</span>{youSaid}</p>}
         </div>
-        {callCard}
         {journey!=="reveal"&&<div className={s.answerArea} data-arrive>
           {answers&&<div className={s.answers} role="group" aria-label="Toca tu respuesta">{answers}</div>}
-          {inChat&&mode==="text"&&typing(liveOn ? text=>{ addMessage("user", text); live.type(text); setDraft(""); } : field ? text=>void ask(field,text) : text=>void typedDoubt(text), liveOn && liveStage === "contact" ? "Escribe el dato" : field ? "Escribe tu respuesta o tu duda" : "Escribe tu duda")}
-          {inDoubts&&<button type="button" className={s.doubtsDone} disabled={busy} onClick={liveOn ? liveSkip : finishDoubts}>{liveOn && liveStage === "contact" ? "Escribir mis datos después" : "No tengo dudas, seguir"}</button>}
+          {inChat&&mode==="text"&&typing(liveOn ? text=>{ addMessage("user", text); live.type(text); setDraft(""); } : field ? text=>void ask(field,text) : text=>void typedDoubt(text), field ? "Escribe tu respuesta o tu duda" : "Escribe tu duda")}
+          {inDoubts&&<button type="button" className={s.doubtsDone} disabled={busy} onClick={liveOn ? liveSkip : finishDoubts}>No tengo dudas, seguir</button>}
           {inChat&&session.quick&&onWatchFilm&&<button type="button" className={s.watchFilm} disabled={busy} onClick={()=>{voice.stop();microphone.cancel();live.stop();onWatchFilm();}}>Prefiero ver el vídeo del servicio</button>}
           {escalated&&<div className={s.escalate} role="status"><span>Para este servicio te ayudamos por WhatsApp.</span><a href={helpLink} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a></div>}
           {doubtHelp&&<a className={s.doubtHelp} href={helpLink} target="_blank" rel="noopener noreferrer">Preguntar a un asesor por WhatsApp</a>}
@@ -946,13 +883,6 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
         {session.messages.length>1&&!session.complete&&<button type="button" className={s.historyButton} disabled={busy} onClick={()=>setShowHistory(!showHistory)} aria-expanded={showHistory}>{showHistory?"Volver a la pregunta":"Ver conversación"}</button>}
       </div>
     </section>
-    {emailCheck&&liveOn&&<div className={s.emailCheck}><div role="dialog" aria-label="Confirma tu correo">
-      <small>¿Está bien tu correo?</small>
-      <b>{emailCheck.split("@")[0]}<wbr/>@{emailCheck.split("@")[1]}</b>
-      <p>Ahí te llega tu código para firmar.</p>
-      <button type="button" className={s.emailYes} onClick={() => confirmEmail(true)}><Icon name="check"/>Sí, está bien</button>
-      <button type="button" className={s.emailFix} onClick={() => confirmEmail(false)}>Corregir</button>
-    </div></div>}
     {journey==="gathering"&&<div ref={completionSeed} className={s.completionSeed} aria-hidden="true"><img src="/contygo/brand/symbol-light.png" alt=""/></div>}
     {phase==="interview"&&journey!=="chat"&&<VisaJourneyReveal serviceName={serviceName} summary={session.summary} eligible={session.eligible} unavailableOnline={Boolean(session.unavailableOnline || session.escalate)} helpHref={helpLink} displayName={session.displayName} onDisplayNameChange={displayName=>updateSession({...sessionRef.current,displayName})} phone={session.phone} onPhoneChange={phone=>updateSession({...sessionRef.current,phone})} email={session.email} onEmailChange={email=>updateSession({...sessionRef.current,email})} guidance={session.guidance} onContinue={continueToFilm} onEdit={restartAnswers} departing={departing} pending={journey==="gathering"} fromChat={hasGathered.current} guide={guide}/>}
     {phase==="interview"&&journey!=="chat"&&<div ref={leadCaptcha.container} className={s.leadCaptcha}/>}

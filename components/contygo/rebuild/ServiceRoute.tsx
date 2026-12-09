@@ -176,7 +176,7 @@ export default function ServiceRoute({ serviceName, art, family, filmSeconds, fi
       </div>
 
       <button type="button" className={s.cta} data-start-cta onClick={start} disabled={leaving}>
-        <span>{leaving ? "Preparando tu proceso…" : lottery ? "Comenzar" : "Comenzar mi evaluación"}</span>
+        <span>{leaving ? "Preparando tu proceso…" : lottery ? "Comenzar" : "Conoce la propuesta"}</span>
         <i aria-hidden="true"><Arrow /></i>
       </button>
       {filmSeconds > 0 && <p className={s.foot}>¿Ya conoces el servicio? Podrás saltar el vídeo.</p>}

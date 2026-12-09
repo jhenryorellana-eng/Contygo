@@ -66,7 +66,7 @@ La composición, despliegue vertical, fondos y adaptación responsive pertenecen
 
 ## Límites y continuidad
 
-- Selector: 50 estados y Washington D. C., más «Por confirmar».
+- Selector: 50 estados y Washington D. C. Desde el 09-12-2026 la pregunta es solo «¿En qué estado de Estados Unidos vive el joven?», sin «Por confirmar» ni «Aún no lo sé»; a quien respondió que el joven no vive en Estados Unidos no se le pregunta el estado.
 - Fecha real, cumpleaños exacto y límite federal se calculan; no se inventa una fecha a partir de una edad.
 - Reglas documentadas para CA, NY, MD, MA, CO, WA, NJ y NC. Otros estados requieren revisión individual. Las fuentes y condiciones están en `lib/agent/visa-state-rules.ts`. No constituye un dictamen ni un estudio completo de las 51 jurisdicciones.
 - Respuestas solo en memoria del modal, sin guardarlas en CRM, almacenamiento del navegador ni registros. Se envían a Gemini para la conversación.
@@ -107,7 +107,7 @@ El dueño pidió una conversación de verdad, sin nada pregrabado, con una voz d
 - El modelo `gemini-4-live` (Live API de Gemini, voz a voz) es la voz y el oído. El navegador se conecta con una ficha de un solo uso (`POST /api/agent/live-call`) que lleva dentro el modelo, la voz, las reglas y las herramientas (`lib/agent/live-call.ts`); la clave nunca sale del servidor y el navegador no puede cambiar nada de eso.
 - El cerebro sigue siendo el servidor. Las preguntas, su orden y la elegibilidad son las de `/api/agent/service-intake`. El modelo entrega cada respuesta ya interpretada (una fecha `AAAA-MM-DD`, un código de estado) con la herramienta `guardar_respuesta`; el navegador la manda con `live: true` y el servidor la valida con las reglas de siempre, sin consultar a otro modelo. Lo que no valida se pide otra vez.
 - Las dudas las responde el modelo con el mismo conocimiento y las mismas reglas que antes (`lib/agent/doubts.ts`): no habla de dinero, no da asesoría legal y no dice si la persona califica. Los cierres y los avisos del servidor los dice palabra por palabra.
-- Los datos del contrato llegan con `anotar_datos` y se validan con las reglas de la ficha (`lib/agent/live-call-config.ts`). Se quedan en el navegador, como el nombre y el teléfono de antes.
+- Los datos del contrato llegan con `anotar_datos` y se validan con las reglas de la ficha (`lib/agent/live-call-config.ts`). Se quedan en el navegador, como el nombre y el teléfono de antes. **Desde el 09-12-2026 esto vale solo para la asistente del contrato** (`/contrato/<servicio>` y la portada): la llamada de la guía termina en las dudas y no pide datos (`liveCallInstruction` sin `data`, `LIVE_GUIDE_TOOLS` sin `anotar_datos`). El dueño lo vio como un fallo: «hay un momento donde se cruza con la sección del contrato… antes de pedir el nombre y el correo». En la guía solo queda la pantalla del resultado, con nombre, correo y teléfono opcionales.
 - En pantalla: `components/contygo/juvenil/useLiveCall.ts` (micrófono en PCM de 16 kHz, voz en 24 kHz, interrupciones) y `VisaJuvenilExperience.tsx`. Las respuestas que se tocan en pantalla siguen funcionando durante la llamada.
 
 **Sin nada pregrabado.** Se borraron las 34 locuciones de `public/contygo/audio/live/`, las muletillas («A ver…») y el precalentado de frases durante el vídeo. Las frases fijas que quedan fuera de la llamada (la guía por voz de la ficha del contrato) se dicen en el momento, con el mismo modelo y la misma voz (`lib/agent/visa-live-config.ts`).
@@ -141,7 +141,7 @@ En la pantalla de la llamada (`VisaJuvenilExperience`), en vivo o por turnos:
 - **La asistente tiene cara.** Las escenas de plastilina de «Haz tu contrato tú mismo» (`public/contygo/v8/viaje`) están donde estaba el anillo: llama (`tocas`), pregunta (`respondes`), anota (`llena`); la luz de detrás se mueve con quien habla.
 - **Una frase a la vez**, en grande (`lastSentence`); la conversación entera sigue en «Ver conversación».
 - **Los datos:** una tarjeta con el dato en curso —lo que se va oyendo y luego el dato escrito, con su check, que se queda un momento— y una línea de cuatro puntos (`contactGroups`). Sustituye a la hoja durante la llamada.
-- **El correo se confirma mirándolo.** `anotar_datos` lo trae, la pantalla lo enseña en grande («¿Está bien tu correo?») y la llamada sigue cuando la persona dice que sí (la asistente llama otra vez con `correo_confirmado`) o toca «Sí, está bien»; «Corregir» lo borra y lo pide de nuevo.
+- **El correo se confirma mirándolo.** `anotar_datos` lo trae, la pantalla lo enseña en grande («¿Está bien tu correo?») y la llamada sigue cuando la persona dice que sí (la asistente llama otra vez con `correo_confirmado`) o toca «Sí, está bien»; «Corregir» lo borra y lo pide de nuevo. (Solo en la asistente del contrato desde el 09-12-2026; en la guía ya no se pide.)
 - **«Repetir»** en lugar de «Silenciar» durante la llamada: repite lo último, más despacio.
 - Lo que una herramienta devuelve en `di` es siempre una frase para decir: con «Pregunta: …» la asistente leía la palabra «pregunta».
 

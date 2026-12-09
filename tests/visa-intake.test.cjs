@@ -77,6 +77,10 @@ test('orden obligatorio, pruebas O testigos y respuestas negativas completan sin
   assert.equal(intake.nextIntakeField({}), 'residence');
   assert.equal(intake.nextIntakeField({ residence: false }), 'birthDate');
   assert.equal(intake.nextIntakeField({ residence: true, birthDate: base.birthDate }), 'state');
+  // Fuera de Estados Unidos no hay estado que preguntar (09-12-2026): de la fecha pasa a las pruebas.
+  assert.equal(intake.nextIntakeField({ residence: false, birthDate: base.birthDate }), 'evidence');
+  assert.deepEqual(intake.sanitizeIntakeAnswers({ residence: false, birthDate: base.birthDate, state: 'UNKNOWN', evidence: true }), { residence: false, birthDate: base.birthDate, evidence: true });
+  assert.equal(intake.isIntakeComplete({ residence: false, birthDate: base.birthDate, evidence: true }), true);
   assert.equal(intake.nextIntakeField(base), 'evidence');
   assert.equal(intake.nextIntakeField({ ...base, evidence: false }), 'witness');
   assert.equal(intake.isIntakeComplete({ ...base, evidence: true }), true);
@@ -87,7 +91,9 @@ test('orden obligatorio, pruebas O testigos y respuestas negativas completan sin
 test('las preguntas admiten que responda un tutor y preguntan si puede conseguir testigos', () => {
   assert.match(intake.INTAKE_QUESTIONS.residence, /El joven vive/);
   assert.match(intake.INTAKE_QUESTIONS.birthDate, /nacimiento del joven/);
-  assert.match(intake.INTAKE_QUESTIONS.state, /vive el joven/);
+  // Solo la pregunta (el dueño, 09-12-2026): sin «si aún no tiene un estado, puedes responder Por confirmar».
+  assert.equal(intake.INTAKE_QUESTIONS.state, '¿En qué estado de Estados Unidos vive el joven?');
+  assert.equal(intake.INTAKE_FOLLOWUPS.state, 'Ya tengo la fecha. ¿En qué estado de Estados Unidos vive el joven?');
   assert.equal(intake.INTAKE_QUESTIONS.witness, '¿Puedes conseguir testigos que declaren sobre el abandono?');
 });
 

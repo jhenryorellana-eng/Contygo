@@ -239,3 +239,10 @@ test('los servicios pasan por presentación antes de enlazar al contrato correct
     }
   }
 });
+
+test('la guía de un servicio empieza con «Conoce la propuesta»', () => {
+  // El dueño, 09-12-2026: «en el botón de inicio sale "comenzar mi evaluación" y no debe ser así, debería decir "conoce la propuesta"».
+  const route = fs.readFileSync(path.join(root, 'components/contygo/rebuild/ServiceRoute.tsx'), 'utf8');
+  assert.match(route, /lottery \? "Comenzar" : "Conoce la propuesta"/);
+  assert.equal(route.includes('Comenzar mi evaluación'), false);
+});

@@ -92,7 +92,9 @@ test('Visa Juvenil: primero la entrevista original, con sus frases grabadas, y a
   assert.equal(birth.message, INTAKE_FOLLOWUPS.birthDate);
   const state = await say(birth.answers, 'visa.birthDate', '2012-03-04');
   assert.equal(state.question.kind, 'state');
-  assert.equal(state.question.allowUnknown, true);
+  // Solo la pregunta (09-12-2026): sin «Por confirmar» en el texto ni «Aún no lo sé» en la pantalla.
+  assert.equal(state.question.text, '¿En qué estado de Estados Unidos vive el joven?');
+  assert.equal(state.question.allowUnknown, undefined);
   assert.equal(state.question.options.length, 51);
   assert.equal(state.message, INTAKE_FOLLOWUPS.state);
   const evidence = await say(state.answers, 'visa.state', 'TX');
@@ -128,6 +130,19 @@ test('Visa Juvenil: con pruebas no hay testigos, «Por confirmar» vale como est
   assert.equal(done.complete, true);
   assert.equal(done.eligible, false);
   assert.equal(done.guidance.title, 'Revisemos tu caso con más detalle', 'si contygo dice que no, manda su orientación');
+});
+
+test('Visa Juvenil: a quien dice que el joven no vive en Estados Unidos no se le pregunta el estado', async () => {
+  const birth = await post({ serviceId: 'visa-juvenil', answers: {}, field: 'visa.residence', answer: false });
+  assert.equal(birth.field, 'visa.birthDate');
+  const evidence = await post({ serviceId: 'visa-juvenil', answers: birth.answers, field: 'visa.birthDate', answer: '2012-03-04' });
+  assert.equal(evidence.field, 'visa.evidence', 'de la fecha pasa a las pruebas: no hay estado que preguntar');
+  assert.equal(evidence.message, visaIntake.INTAKE_FOLLOWUPS.evidence);
+  assert.equal(evidence.total, birth.total, 'la cuenta de preguntas ya no la incluía');
+  // Una respuesta de estado guardada de antes («Por confirmar») no se conserva ni estorba.
+  const kept = await post({ serviceId: 'visa-juvenil', answers: { 'visa.residence': false, 'visa.birthDate': '2012-03-04', 'visa.state': 'UNKNOWN', 'visa.evidence': true } });
+  assert.equal('visa.state' in kept.answers, false);
+  assert.equal(kept.field, ids.visaQ);
 });
 
 test('los demás servicios no reciben la entrevista de Visa Juvenil', async () => {

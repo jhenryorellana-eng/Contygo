@@ -166,11 +166,6 @@ export function readCallPerson(args: unknown, roles: readonly CallRole[], today 
   const date = /^(19|20)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(born) && born <= today && !Number.isNaN(Date.parse(born)) ? born : "";
   return { person: { role: role.roleKey, firstName: first, ...(middle ? { middleName: middle } : {}), lastName: last, ...(date ? { dateOfBirth: date } : {}) } };
 }
-/* The video link's evaluator (09-12-2026, links separados): it asks for the same data, without naming the contract — this
-   link ends at the evaluation, and the contract is another link, which already brings what was said here. */
-export const LIVE_EVALUATION_CONTACT_INTRO = "Para guardar tu evaluación a tu nombre, te pido unos datos; así no tendrás que repetirlos después. ¿Cuál es tu nombre completo?";
-export const LIVE_EVALUATION_CONTACT_MORE = "Para guardar tu evaluación a tu nombre, me faltan unos datos.";
-export const liveEvaluationContactDone = (firstName?: string) => `Gracias${firstName ? `, ${firstName}` : ""}. Ya guardé tus datos: no tendrás que repetirlos. Sigamos con el siguiente paso.`;
 export const liveContactDone = (firstName?: string) => `Gracias${firstName ? `, ${firstName}` : ""}. Ya anoté tus datos: los verás en tu contrato y podrás corregirlos antes de firmar. Sigamos con el siguiente paso.`;
 
 /** The server's turn, as the tool's answer: what to say and the next question in course. */

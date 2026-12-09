@@ -600,7 +600,7 @@ El dueño aprobó las cinco mejoras; el celular manda.
     - Propuesta de servicio;
     - Contrato y firma electrónica;
   - la Lotería usa sus propias etapas;
-  - un solo botón: «Comenzar mi evaluación».
+  - un solo botón: «Conoce la propuesta» (hasta el 09-12-2026 decía «Comenzar mi evaluación»).
 - **Saltar el vídeo.** Quien ya conoce el servicio lo salta con «Ya lo entendí, seguir». Los enlaces con `?ruta=rapida` siguen saltando la tarjeta.
 - **La transición:**
   1. la línea se carga de verde y las palabras se retiran;

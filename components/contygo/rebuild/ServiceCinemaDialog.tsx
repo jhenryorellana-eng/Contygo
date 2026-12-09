@@ -16,7 +16,7 @@ import { formatVideoDuration } from "@/lib/contygo-presentation";
 import { CONTYGO_DELIVERABLES } from "@/lib/contygo-deliverables";
 import { getRebuildPlatformFilm, getRebuildServiceFilm, PROVISIONAL_PLATFORM_FILM, type RebuildFilm } from "@/lib/contygo-rebuild-media";
 import VisaJuvenilExperience, { type VisaIntakeSession } from "../juvenil/VisaJuvenilExperience";
-import ContractCheckout, { journeyNeedsAdvisor } from "../contract/ContractCheckout";
+import ContractCheckout from "../contract/ContractCheckout";
 import ContractModeChooser, { type ChooserCopy } from "../contract/ContractModeChooser";
 import ServiceVariantPicker from "../contract/ServiceVariantPicker";
 import ContractClosingConcept from "../juvenil/PaperPlaneClosing";
@@ -470,7 +470,7 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
         </div>
 
         {stage === "service" && path === null && <ServiceRoute serviceName={isVisa ? "Visa Juvenil" : service.name} art={`/contygo/v8/servicio-${service.id}.webp`} family={service.season ? "temporada" : service.category} filmSeconds={firstFilm.src ? firstFilm.duration || 100 : 0} filmCaptions={Boolean(firstFilm.captions)} processSeconds={(platformFilm.duration || 60) + 20} lottery={service.id === LOTTERY_SERVICE} onStart={() => choosePath("full")} />}
-        {stage === "service" && path !== null && <VisaJuvenilExperience key={attempt} needsAdvisor={journeyNeedsAdvisor} onWatchFilm={path === "fast" ? watchFilm : undefined} serviceId={service.id} serviceName={isVisa ? "Visa Juvenil" : service.name} visualTheme={visualTheme} film={process.env.NODE_ENV !== "production" && previewFilm ? previewFilm : getRebuildServiceFilm(service.id)} nextFilm={platformFilm} initialSession={visaSession} onSessionChange={setVisaSession} onPhaseChange={setVisaPhase} onContinue={() => changeStage("platform")} replayCompletion={completedPreview} />}
+        {stage === "service" && path !== null && <VisaJuvenilExperience key={attempt} onWatchFilm={path === "fast" ? watchFilm : undefined} serviceId={service.id} serviceName={isVisa ? "Visa Juvenil" : service.name} visualTheme={visualTheme} film={process.env.NODE_ENV !== "production" && previewFilm ? previewFilm : getRebuildServiceFilm(service.id)} nextFilm={platformFilm} initialSession={visaSession} onSessionChange={setVisaSession} onPhaseChange={setVisaPhase} onContinue={() => changeStage("platform")} replayCompletion={completedPreview} />}
 
         {stage === "platform" && <div className={s.closingConcept}><ContractClosingConcept key={service.id} autoPlay service={service} film={platformFilm} displayName={visaSession?.displayName} priority={visaSession?.priority} asylum={visaSession?.asylum} hearing={visaSession?.hearing} eligible={visaSession?.eligible} preparedVoice={closingVoice} skipFilm={process.env.NODE_ENV !== "production" && previewClosing} evaluationSaved={kept} reference={visaSession?.externalRef ? publicRef(visaSession.externalRef) : null} onContract={service.id === LOTTERY_SERVICE ? () => setChooser(true) : closingNeedsPerson ? () => changeStage("decision") : undefined} /></div>}
 

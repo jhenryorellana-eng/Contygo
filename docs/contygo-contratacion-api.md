@@ -767,3 +767,19 @@ Responde 200 con `"channel":"web"` y la organización UsaLatinoPrime (comprobado
 - **`/servicios/[slug]`** sigue enlazando a `contygo.app/servicios/<slug>` y no llega a esta ficha. **`/[slug]`** (el link de cada servicio, destino de los anuncios) abre desde octubre de 2026 la guía de la landing, que termina en esta ficha; ya no muestra el embudo antiguo.
 - **No hay eventos de conversión** (Pixel o CAPI) en el envío del código ni en la firma.
 - **Las rutas heredadas de UsaLatinoPrime** (CRM, panel y reseñas) siguen en el código. Sin sus variables quedan apagadas.
+
+## 14-12-2026 · Cómo se cierra cada servicio y su página propia (solo en local, sin publicar)
+
+- **Regla del dueño:** «hay servicios en los que él debe de poder hacerlo él mismo, pero debe de haber servicios en los que sí o sí debe de agendar una llamada, como visa juvenil… solo visa juvenil debe de ser en llamada, dado que es un servicio de ticket alto». Una sola fuente: `closesWithTeam` en `lib/contygo-llamadas.ts`.
+- **Página propia de cada servicio:** `/empieza/<servicio>` (y sus nombres cortos, `/empieza/permiso`…): Henry, el espacio de su vídeo corto y dos botones. Visa Juvenil: «Quiero que me llamen ahora» y «Agendar una llamada». Los demás: «Hazlo tú mismo» (el asistente, ya en ese servicio) y «Agendar una llamada».
+- **La llamada** es telefónica. Las horas salen de `GET /team-availability`; el pedido llega al CRM con `PUT /leads/{externalRef}` (en `aiSummary`) y `POST /handoffs`. Es un pedido, no una cita del calendario del CRM: ningún texto dice «confirmada». Una reserva real necesita rutas nuevas en el CRM.
+- **`/links`:** cada servicio dice «Con llamada» o «Lo hace él mismo» y tiene un tercer link, su página propia. En Visa Juvenil ese link («Llamada con el equipo») es el que se envía cuando el cliente escribe «Listo», y el de contrato va solo después de la llamada. «Copiar toda la carta» y el asistente del equipo dicen lo mismo.
+- **Sin cambiar:** el asistente de la portada y `/contrato/visa-juvenil` todavía dejan hacer el contrato de Visa Juvenil sin llamada.
+
+## 14-12-2026 · Los vídeos nuevos en /links, para el bot (solo en local, sin publicar)
+
+- **Pedido del dueño:** «quiero que los videos nuevos estén en la sección de links, ya que ahora se usarán solo esos videos. Esto es para que el bot tenga la capacidad de sacar los videos de ahí y también los links de los contratos directos, mas no los de los ADS».
+- **Versión para chat de cada vídeo:** `public/contygo/films/v3/<id>-v3-chat.mp4` (854×480, H.264 Main sin B-frames, AAC, 10 a 14.5 MB). La API de WhatsApp acepta vídeos de hasta 16 MB y avisa de que el perfil «High» con B-frames no se reproduce en Android; las versiones web son «High» y nueve pasan de 16 MB. Las hace `videos-3/herramientas/chat.py` desde el máster de 1080p; sus tamaños van en `lib/contygo-video3.ts` (`CHAT_MEGABYTES`) y una prueba los compara con los archivos. **Si un vídeo se rehace, hay que volver a correr `chat.py` y actualizar su tamaño.**
+- **Dirección corta:** `landing.contygo.app/video/<nombre corto>.mp4` (reescritura en `next.config.mjs`, no redirección, para que quien lo descarga reciba el archivo ahí mismo).
+- **`/links`:** cada servicio abre con «Video del servicio» (Copiar link, Descargar, Ver). Las páginas de anuncios (`/empieza/<servicio>`) salieron de las filas: van aparte, al final, bajo «Páginas para anuncios». La de Visa Juvenil sigue en su fila porque es su link de la llamada.
+- **Lo que lee el bot:** «Copiar toda la carta» y `GET /api/links` (JSON: por servicio, `video`, `guideUrl`, `contractUrl`, `callUrl` solo en Visa Juvenil, `closes` y `afterWord`). Ninguno trae páginas de anuncios.

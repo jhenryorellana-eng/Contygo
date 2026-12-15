@@ -3,7 +3,8 @@
    La ficha del servicio (lib/contygo-catalog), lo que se entrega (lib/contygo-deliverables), los
    nombres de sus paquetes en contygo (GET /catalog), los hechos comprobados (service-faq) y las
    respuestas que el equipo apruebe. Nada de la persona. Es texto para el modelo, no para la pantalla.
-   Sin precios ni formas de pago (25-10-2026): están en el vídeo del proceso, y el bot no habla de dinero (DOUBT_RULES).
+   Sin precios ni formas de pago (25-10-2026): el bot no habla de dinero (DOUBT_RULES). Desde el 14-12-2026 los da el asesor
+   o el asistente en el chat, al terminar la evaluación: los vídeos ya no los dicen.
    ============================================================ */
 import { CONTRACT_SERVICES, serviceVariants, type ContygoService } from "@/lib/contygo-catalog";
 import { CONTYGO_DELIVERABLES } from "@/lib/contygo-deliverables";

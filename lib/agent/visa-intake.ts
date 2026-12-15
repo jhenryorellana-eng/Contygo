@@ -59,7 +59,8 @@ export const INTAKE_EXPLANATIONS: Readonly<Record<IntakeField, string>> = {
   witness: "Los testimonios pueden ayudar a explicar los hechos, pero su valor debe revisarse. Si no puedes conseguir testigos, también puedes continuar.",
 };
 export const INTAKE_GREETING = "¡Hola! Soy tu asistente de ContyGo. Te haré unas preguntas cortitas sobre la Visa Juvenil; si tienes dudas, pregúntame cuando quieras.";
-export const INTAKE_FINISH_VOICE = "¡Listo! Gracias por responder. Ya diste el primer paso. Ahora sí, descubre cómo ContyGo te acompaña.";
+// 14-12-2026 · One film per service: no film follows the questions, so the line no longer invites to one.
+export const INTAKE_FINISH_VOICE = "¡Listo! Gracias por responder. Ya diste el primer paso.";
 export const INTAKE_FOLLOWUPS: Readonly<Record<IntakeField, string>> = {
   residence: INTAKE_QUESTIONS.residence,
   birthDate: `Gracias. ${INTAKE_QUESTIONS.birthDate}`,
@@ -171,21 +172,21 @@ export function getIntakeGuidance(answers: IntakeAnswers, date = todayISO()): In
   const sources = [FEDERAL_SIJ_SOURCE, ...state.sources];
   if (age !== null && age >= 21) return {
     status: "outside-federal-age", title: "Revisemos las fechas de tu caso", age, sources,
-    detail: "La regla federal exige presentar la petición SIJ antes de cumplir 21 años. Si ya se presentó a tiempo, cumplir 21 no decide por sí solo el resultado. Un profesional debe revisar las fechas y cualquier orden previa. Puedes continuar al siguiente video.",
+    detail: "La regla federal exige presentar la petición SIJ antes de cumplir 21 años. Si ya se presentó a tiempo, cumplir 21 no decide por sí solo el resultado. Un profesional debe revisar las fechas y cualquier orden previa. Puedes continuar.",
   };
   if (answers.residence === false) return {
     status: "review", title: "Tu situación necesita una revisión individual", age, sources,
-    detail: "La clasificación SIJ exige estar en Estados Unidos. Revisaremos tu situación y las opciones que correspondan; esta entrevista no decide tu elegibilidad. Puedes continuar al siguiente video.",
+    detail: "La clasificación SIJ exige estar en Estados Unidos. Revisaremos tu situación y las opciones que correspondan; esta entrevista no decide tu elegibilidad. Puedes continuar.",
   };
   if (answers.evidence === false && answers.witness === false) return {
     status: "review", title: "Revisaremos cómo documentar tu historia", age, sources,
-    detail: "No tener ahora documentos ni testigos no permite decidir el resultado de tu caso. Un profesional debe revisar los hechos y las formas disponibles de documentarlos. Puedes continuar al siguiente video.",
+    detail: "No tener ahora documentos ni testigos no permite decidir el resultado de tu caso. Un profesional debe revisar los hechos y las formas disponibles de documentarlos. Puedes continuar.",
   };
   const hasSupport = answers.evidence === true || answers.witness === true;
   const agePath = age !== null && age < 21 && (age < 18 || state.adultPathwayReviewed);
   const potential = answers.residence === true && agePath && hasSupport && answers.state !== "UNKNOWN" && Boolean(answers.state);
   return {
     status: potential ? "potential" : "review", title: potential ? "Hay datos para una revisión de Visa Juvenil" : "Revisemos la vía disponible en tu estado", age, sources,
-    detail: `${age !== null && age >= 18 ? state.detail + " " : ""}Esta orientación no confirma elegibilidad. Faltan revisar, entre otros puntos, el estado civil, los hechos y la orden de una corte estatal. Puedes continuar al siguiente video.`,
+    detail: `${age !== null && age >= 18 ? state.detail + " " : ""}Esta orientación no confirma elegibilidad. Faltan revisar, entre otros puntos, el estado civil, los hechos y la orden de una corte estatal. Puedes continuar.`,
   };
 }

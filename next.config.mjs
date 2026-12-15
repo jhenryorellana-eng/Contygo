@@ -27,6 +27,18 @@ const nextConfig = {
     ];
   },
 
+  // El vídeo de cada servicio para enviarlo DENTRO de un chat (14-12-2026): /video/<nombre corto>.mp4, el mismo nombre
+  // corto de sus otros links en /links. Es una reescritura y no una redirección: quien lo descarga para reenviarlo (el
+  // bot, la API de WhatsApp) recibe el archivo en esa misma dirección. tests/links-carta.test.cjs lo compara con /links.
+  async rewrites() {
+    const films = {
+      "visa-juvenil": "visa-juvenil", i360: "i-360", i485: "i-485", permiso: "permiso-de-trabajo", asilo: "asilo", "reforzar-asilo": "reforzar-asilo",
+      "evaluacion-asilo": "evaluacion-asilo", apelacion: "apelacion", reapertura: "reapertura", "cambio-corte": "cambio-corte", audiencia: "preparacion-audiencia",
+      itin: "itin", impuestos: "impuestos", llc: "llc",
+    };
+    return Object.entries(films).map(([short, id]) => ({ source: `/video/${short}.mp4`, destination: `/contygo/films/v3/${id}-v3-chat.mp4` }));
+  },
+
   // Variantes de URL → slug canónico (para que ningún anuncio caiga en 404). Cada servicio del catálogo
   // también responde a su slug de contygo.app (p. ej. visa-juvenil-premium, apelacion, taxes).
   async redirects() {
@@ -72,10 +84,14 @@ const nextConfig = {
       ...Object.entries(map).filter(([canonical]) => !notServices.has(canonical)).flatMap(([canonical, aliases]) =>
         aliases.map((alias) => ({ source: `/contrato/${alias}`, destination: `/contrato/${canonical}`, permanent: false }))),
     ];
+    // The service's own page (/empieza/<servicio>, 14-12-2026) answers to the same short names (/empieza/permiso…).
+    const ownPages = Object.entries(map).filter(([canonical]) => !notServices.has(canonical)).flatMap(([canonical, aliases]) =>
+      aliases.map((alias) => ({ source: `/empieza/${alias}`, destination: `/empieza/${canonical}`, permanent: false })));
     return [
       ...hidden,
       ...presentations,
       ...contracts,
+      ...ownPages,
       ...Object.entries(map).flatMap(([canonical, aliases]) =>
         aliases.map((alias) => ({
           source: `/${alias}`,

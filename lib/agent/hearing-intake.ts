@@ -99,7 +99,6 @@ export function hearingRemoteAnswers(answers: ServiceAnswers, remote: ReturnType
   return out;
 }
 
-const NEXT_VIDEO = "En el siguiente vídeo te mostramos cómo te acompañamos.";
 /** contygo disqualifies a hearing that leaves less notice than its date question asks (event_too_close; 7 days on 14-10-2026). */
 export const TOO_CLOSE_LINE = "Tu audiencia es muy pronto para reservar la preparación en línea: Henry necesita al menos 7 días para prepararla contigo. Escríbele por WhatsApp y él te dice qué hacer.";
 const PLAN_LINE: Record<Exclude<HearingKind, "none">, string> = {
@@ -107,12 +106,12 @@ const PLAN_LINE: Record<Exclude<HearingKind, "none">, string> = {
   segunda: "Te corresponde la preparación para tu segunda audiencia, la preliminar: 45 minutos con Henry para repasar qué pasa ese día, ordenar tus preguntas y practicar con calma.",
 };
 
-/** The agent's last line before the second film. */
+/** The agent's last line when the questions end (14-12-2026: it no longer announces a second film; there is none). */
 export function hearingFinish(outcome: HearingOutcome) {
-  if (outcome.kind === "none") return `Esta preparación es para quien ya tiene una audiencia en la corte de inmigración. Henry puede orientarte por WhatsApp sobre tu caso. ${NEXT_VIDEO}`;
-  if (outcome.tooClose) return `${TOO_CLOSE_LINE} ${NEXT_VIDEO}`;
+  if (outcome.kind === "none") return `Esta preparación es para quien ya tiene una audiencia en la corte de inmigración. Henry puede orientarte por WhatsApp sobre tu caso.`;
+  if (outcome.tooClose) return TOO_CLOSE_LINE;
   const soon = outcome.soon && outcome.date ? ` Tu audiencia es el ${dayLabel(outcome.date)}: reserva tu sesión cuanto antes.` : "";
-  return `${PLAN_LINE[outcome.kind]}${soon} ${NEXT_VIDEO}`;
+  return `${PLAN_LINE[outcome.kind]}${soon}`;
 }
 
 /** (Also on the hearing chooser of 08-12-2026, lib/contygo-citas.ts: a test keeps the two equal.) */

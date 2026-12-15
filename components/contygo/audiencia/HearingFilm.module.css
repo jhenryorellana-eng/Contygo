@@ -1,0 +1,16 @@
+/* El vídeo de la Preparación de Audiencia sobre sus dos audiencias (HearingFilm.tsx): una franja con su portada y, al
+   tocarla, el vídeo en ese mismo sitio. Marino, verde y papel, con los tonos de la página que lo aloja. */
+.film{margin:0 0 14px;font-family:var(--font-contygo-body),sans-serif}
+.strip{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;width:100%;padding:8px 14px 8px 8px;border:1.5px solid var(--line-strong,#061b3d33);border-radius:18px;background:var(--sheet,#fff);color:var(--ink,#061b3d);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .18s ease,transform .18s ease}
+.strip:active{transform:scale(.985)}
+.strip:focus-visible{outline:3px solid var(--accent,#087f46);outline-offset:3px}
+@media(hover:hover){.strip:hover{border-color:#25d366}}
+.thumb{position:relative;display:block;width:104px;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:#061b3d}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.thumb i{position:absolute;inset:0;display:grid;place-items:center;background:#061b3d4d;color:#061b3d}
+.thumb i svg{width:30px;height:30px;padding:6px 5px 6px 7px;border-radius:50%;background:#25d366;box-sizing:border-box}
+.text{display:grid;gap:2px;min-width:0}
+.text strong{font:800 16.5px/1.2 var(--font-contygo-heading),sans-serif;letter-spacing:-.01em}
+.text span{font-size:14px;font-weight:700;color:var(--muted,#4f5d73)}
+.player{display:block;width:100%;aspect-ratio:16/9;border-radius:18px;background:#061b3d}
+.player[hidden]{display:none}

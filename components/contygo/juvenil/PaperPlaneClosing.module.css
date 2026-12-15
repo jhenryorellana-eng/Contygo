@@ -218,3 +218,6 @@
 @media(max-width:700px) and (max-height:700px){.actionArea[data-chat]{bottom:6%}}
 /* A desk with little height: the same, so the instruction never meets a spoken line of two rows. */
 @media(min-width:701px) and (max-height:900px){.actionArea[data-chat]{bottom:4.5%}}
+/* 14-12-2026 · One film per service: the closing comes right after the evaluation, with no film in its frame. The frame
+   keeps its place (the paper plane is born at its centre) and shows nothing. */
+.filmFrame[data-empty]{visibility:hidden!important}

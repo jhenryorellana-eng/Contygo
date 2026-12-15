@@ -4,8 +4,8 @@
    (EB-4)?», y casi nadie sabe responderla. Aquí el agente pregunta la FECHA, explica qué
    es y la compara con la tabla que USCIS indica ese mes (lib/agent/visa-bulletin.ts).
    La respuesta a contygo sale de esa comparación: nunca se adivina.
-   - Vigente → invita a contratar (el segundo vídeo lo detalla).
-   - Aún no → recomienda el contrato previo, por sus garantías y la oferta del segundo vídeo,
+   - Vigente → invita a contratar.
+   - Aún no → recomienda el contrato previo, por sus garantías y su oferta (desde el 14-12-2026 se cuentan en el chat: ya no hay segundo vídeo),
      con un tono distinto si la fecha está próxima (≤ NEAR_MONTHS) o todavía en el futuro.
    Sus claves llevan «ajuste.»: no salen hacia contygo (solo las del catálogo).
    Fuentes y decisiones: docs/evidencia-fecha-de-prioridad.md.
@@ -116,13 +116,13 @@ export function verdictMessage(verdict: PriorityVerdict, bulletin: Eb4Bulletin |
 
 const gapLabel = (months: number) => months <= 1 ? "solo un mes" : `solo ${months} meses`;
 
-/** Lo último antes del segundo vídeo: invita a contratar o recomienda el contrato previo, según cómo esté la fecha. */
+/** Lo último al terminar las preguntas (14-12-2026: ya no hay segundo vídeo; la oferta se cuenta en el chat): invita a contratar o recomienda el contrato previo, según cómo esté la fecha. */
 export const ADJUSTMENT_FINISH: Readonly<Record<"current" | "near" | "far" | "date" | "bulletin", string>> = {
-  current: "¡Listo! La fecha de prioridad del menor está vigente: ya puede presentar su ajuste de estatus. En el siguiente vídeo te mostramos cómo te acompañamos.",
-  near: "¡Listo! Tu fecha está muy cerca, y este es el momento de adelantarte: con el contrato previo aseguras tu lugar y tendrás todo listo para presentar en cuanto llegue. En el siguiente vídeo te contamos sus garantías y la oferta.",
-  far: "¡Listo! Tu fecha aún está en el futuro, pero no tienes que esperar con las manos vacías: con el contrato previo aseguras hoy tu lugar. En el siguiente vídeo te contamos sus garantías y la oferta.",
-  date: "¡Listo! Con la fecha de prioridad del I-797 sabremos si el menor ya puede presentar. Mientras tanto, te recomendamos asegurar tu lugar con el contrato previo. En el siguiente vídeo te contamos sus garantías y la oferta.",
-  bulletin: "¡Listo! Gracias por responder. Un asesor revisará contigo la fecha de prioridad con el boletín de este mes. Ahora sí, descubre cómo ContyGo te acompaña.",
+  current: "¡Listo! La fecha de prioridad del menor está vigente: ya puede presentar su ajuste de estatus.",
+  near: "¡Listo! Tu fecha está muy cerca, y este es el momento de adelantarte: con el contrato previo aseguras tu lugar y tendrás todo listo para presentar en cuanto llegue. En tu chat te contamos sus garantías y la oferta.",
+  far: "¡Listo! Tu fecha aún está en el futuro, pero no tienes que esperar con las manos vacías: con el contrato previo aseguras hoy tu lugar. En tu chat te contamos sus garantías y la oferta.",
+  date: "¡Listo! Con la fecha de prioridad del I-797 sabremos si el menor ya puede presentar. Mientras tanto, te recomendamos asegurar tu lugar con el contrato previo. En tu chat te contamos sus garantías y la oferta.",
+  bulletin: "¡Listo! Gracias por responder. Un asesor revisará contigo la fecha de prioridad con el boletín de este mes.",
 };
 export const adjustmentFinish = (verdict: PriorityVerdict) =>
   ADJUSTMENT_FINISH[verdict.status === "unknown" ? verdict.reason ?? "date" : verdict.status === "current" ? "current" : verdict.near ? "near" : "far"];

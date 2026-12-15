@@ -14,10 +14,7 @@
    · Este módulo no escribe nada en consola: signingUrl y
      verificationId son credenciales.
    ============================================================ */
-import type {
-  ApiError, CatalogService, ContractBody, ContractCreated, ContractStatus, EligibilityResult,
-  MeResponse, ResendLinkResult, UpsertLeadBody, UpsertLeadResult,
-} from "./types";
+import type { ApiError, CatalogService, ContractBody, ContractCreated, ContractStatus, EligibilityResult, MeResponse, ResendLinkResult, UpsertLeadBody, UpsertLeadResult, TeamAvailability, HandoffBody } from "./types";
 
 import { CONTYGO_API_BASE, customApiHost, effectiveApiBase } from "./api-base";
 
@@ -171,6 +168,13 @@ export const contygoApi = {
   /** Idempotente por externalRef: repetirla actualiza el mismo lead. */
   upsertLead: (externalRef: string, body: UpsertLeadBody, budget: CallBudget = {}) =>
     call<UpsertLeadResult>(`/leads/${ref(externalRef)}`, { method: "PUT", body, retriable: true, ...budget }),
+
+  /** Cuándo atiende el equipo (capacidad «catalog»). Solo lectura: se puede repetir. */
+  teamAvailability: (budget: CallBudget = {}) => call<TeamAvailability>("/team-availability", { retriable: true, attempts: 2, ...budget }),
+
+  /** «Necesito una persona» (capacidad «conversations»; una clave sin ella recibe 403 y el lead queda igual registrado).
+   *  Dos seguidos con la misma referencia caen en la misma conversación, pero no se repite solo: avisaría dos veces. */
+  requestHandoff: (body: HandoffBody, budget: CallBudget = {}) => call<unknown>("/handoffs", { method: "POST", body, retriable: false, attempts: 1, ...budget }),
 
   /** No persiste nada: se puede repetir. Aquí los campos son answers[{questionId, value}]. */
   evaluateEligibility: (body: { serviceId: string; answers: { questionId: string; value: boolean | string }[] }, budget: CallBudget = {}) =>

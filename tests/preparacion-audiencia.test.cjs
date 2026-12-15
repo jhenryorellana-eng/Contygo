@@ -28,19 +28,21 @@ test('es un servicio público y destacado de la corte, con un paquete por audien
   assert.deepEqual(service.plans, [{ name: 'Preparación para la segunda audiencia', price: 150 }, { name: 'Preparación para la tercera audiencia', price: 350 }], 'los nombres de contygo: el precio vivo se busca por nombre');
 });
 
-test('sus dos vídeos ya están (portadas, tarjeta del cierre y vista previa de WhatsApp)', () => {
+test('su vídeo ya está (portada, subtítulos, tarjeta del cierre y vista previa de WhatsApp), y no tiene segundo', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const media = require('../lib/contygo-rebuild-media.ts');
-  const first = media.getRebuildServiceFilm(hearing.HEARING_SERVICE);
-  assert.deepEqual([first.src, first.duration], ['/contygo/films/preparacion-audiencia-v1-720p.mp4', 79.58333333333333]);
-  for (const file of [first.src, first.poster, '/contygo/v7/cierre-preparacion-audiencia.webp', '/contygo/compartir/preparacion-audiencia.jpg']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', file)), file);
-  const second = media.getRebuildPlatformFilm(hearing.HEARING_SERVICE);
-  const tech = require('../lib/contygo-video2.ts').TECH_PLATFORM_FILMS[hearing.HEARING_SERVICE]; // el vídeo 2 técnico (26-10-2026)
-  // 09-12-2026: el mismo archivo, terminado antes de su escena grabada del contrato (PLATFORM_FILM_ENDS).
-  assert.deepEqual([second.src, second.duration, second.provisional], [tech.src, media.PLATFORM_FILM_ENDS[hearing.HEARING_SERVICE], undefined]);
-  assert.ok(second.duration < tech.duration);
-  for (const file of [second.src, second.poster]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', file)), file);
+  const film = media.getRebuildServiceFilm(hearing.HEARING_SERVICE);
+  // 14-12-2026 · Un vídeo por servicio: explica las dos preparaciones y termina en «elige tu audiencia y reserva tu hora».
+  assert.deepEqual([film.src, film.duration], ['/contygo/films/v3/preparacion-audiencia-v3-720p.mp4', 107]);
+  for (const file of [film.src, film.poster, film.captions, '/contygo/v7/cierre-preparacion-audiencia.webp', '/contygo/compartir/preparacion-audiencia.jpg']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', file)), file);
+  assert.equal(media.getRebuildPlatformFilm(hearing.HEARING_SERVICE).src, null);
+  // Va en la ventana del servicio, encima de las dos audiencias, y no arranca solo.
+  const dialog = fs.readFileSync(path.join(__dirname, '..', 'components/contygo/audiencia/HearingDialog.tsx'), 'utf8');
+  assert.match(dialog, /<HearingFilm \/><HearingChooser/);
+  const strip = fs.readFileSync(path.join(__dirname, '..', 'components/contygo/audiencia/HearingFilm.tsx'), 'utf8');
+  assert.match(strip, /preload="none"/);
+  assert.doesNotMatch(strip, /autoPlay/);
 });
 
 test('las tres preguntas: sin audiencia no se pregunta más; la de mérito decide la preparación', () => {

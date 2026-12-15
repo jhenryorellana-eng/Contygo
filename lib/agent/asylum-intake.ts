@@ -179,20 +179,18 @@ export function asylumOutcome(verdict: AsylumVerdict, result: EligibilityResult 
   return { kind, track: verdict.track, scope: verdict.scope, hearing: verdict.hearing, date: verdict.date, deadline: verdict.deadline, advisor: kind !== "time", appeal: kind === "late" && verdict.track === "defensivo" };
 }
 
-const INVITE = "En el siguiente vídeo te mostramos cómo te acompañamos.";
-const NEXT_VIDEO = "En el siguiente vídeo te mostramos cómo te acompañamos.";
 const CONGRATS = "¡Felicitaciones! Todavía tienes tiempo de presentar tu reforzamiento de asilo";
 
-/** Lo último que dice el agente antes del segundo vídeo. */
+/** Lo último que dice el agente al terminar las preguntas (14-12-2026: ya no anuncia un segundo vídeo; no lo hay). */
 export function asylumFinish(outcome: AsylumOutcome) {
   const { kind, track, date, deadline } = outcome;
   if (kind === "late") return track === "afirmativo"
-    ? `Tu entrevista es el ${dayLabel(date!)}, y USCIS solo recibe pruebas hasta 14 días antes: las que lleguen después pueden quedar fuera. Un asesor revisará tu caso contigo por WhatsApp. ${NEXT_VIDEO}`
+    ? `Tu entrevista es el ${dayLabel(date!)}, y USCIS solo recibe pruebas hasta 14 días antes: las que lleguen después pueden quedar fuera. Un asesor revisará tu caso contigo por WhatsApp.`
     : `Tu audiencia final es el ${dayLabel(date!)}, y las pruebas solo se reciben hasta 30 días antes: ya no hay tiempo de presentar el reforzamiento. Un asesor revisará tu caso contigo por WhatsApp. Si el juez niega tu asilo, el plazo para apelar es corto, y con nuestra Apelación te acompañamos.`;
-  if (kind === "soon") return `Todavía tienes tiempo antes de tu audiencia final, pero tu próxima audiencia es en pocos días. Un asesor revisará tu caso contigo por WhatsApp para empezar cuanto antes. ${NEXT_VIDEO}`;
+  if (kind === "soon") return `Todavía tienes tiempo antes de tu audiencia final, pero tu próxima audiencia es en pocos días. Un asesor revisará tu caso contigo por WhatsApp para empezar cuanto antes.`;
   const rule = track === "afirmativo" ? "USCIS recibe las pruebas hasta 14 días antes de tu entrevista" : "las pruebas se pueden entregar hasta 30 días antes de tu audiencia final";
-  if (kind === "nodate") return `${CONGRATS}: ${rule}. Como aún no tienes fecha, un asesor seguirá contigo por WhatsApp. ${NEXT_VIDEO}`;
-  return `${CONGRATS}: ${rule}${deadline ? `, es decir, hasta el ${dayLabel(deadline)}` : ""}. ${INVITE}`;
+  if (kind === "nodate") return `${CONGRATS}: ${rule}. Como aún no tienes fecha, un asesor seguirá contigo por WhatsApp.`;
+  return `${CONGRATS}: ${rule}${deadline ? `, es decir, hasta el ${dayLabel(deadline)}` : ""}.`;
 }
 
 const LEGAL = "Esta orientación no es asesoría legal.";

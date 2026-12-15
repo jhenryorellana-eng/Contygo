@@ -280,10 +280,14 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
      proceso». 09-12-2026 · Links separados: the contract is another link, so the map ends there (the owner: «la sección
      de los vídeos, al final ya no debe salir el tema del contrato»). Only the lottery keeps its last stage. */
   const firstFilm = getRebuildServiceFilm(service.id);
+  /* 14-12-2026 · One film per service (lib/contygo-video3.ts). The owner: «ya no será vídeo, evaluación, vídeo y contrato;
+     solo será vídeo, evaluación y contrato… este vídeo hace lo que hacían antes dos vídeos». A service without a second
+     film has no «Tu proceso»: when its evaluation ends, the guide goes straight to its closing. */
+  const secondFilm = Boolean(platformFilm.src);
   const journeySteps = [...(path === "full" && firstFilm.src ? [{ label: "Conoce el servicio", seconds: firstFilm.duration || 100 }] : []),
-    { label: "Tu caso", seconds: 120 }, { label: "Tu proceso", seconds: (platformFilm.duration || 60) + 20 }, ...(service.id === LOTTERY_SERVICE ? [{ label: "Tu contrato", seconds: 180 }] : [])];
-  const lastStages = service.id === LOTTERY_SERVICE ? 1 : 0;
-  const journeyIndex = stage === "service" ? (visaPhase === "interview" ? journeySteps.length - 2 - lastStages : 0) : stage === "platform" ? journeySteps.length - 1 - lastStages : journeySteps.length - 1;
+    { label: "Tu caso", seconds: 120 }, ...(secondFilm ? [{ label: "Tu proceso", seconds: (platformFilm.duration || 60) + 20 }] : []), ...(service.id === LOTTERY_SERVICE ? [{ label: "Tu contrato", seconds: 180 }] : [])];
+  const caseStep = journeySteps.findIndex(step => step.label === "Tu caso"), processStep = journeySteps.findIndex(step => step.label === "Tu proceso");
+  const journeyIndex = stage === "service" ? (visaPhase === "interview" ? caseStep : 0) : stage === "platform" ? (processStep < 0 ? caseStep : processStep) : journeySteps.length - 1;
   const minutesLeft = Math.ceil(journeySteps.slice(journeyIndex).reduce((sum, step) => sum + step.seconds, 0) / 60);
   const deliverables = CONTYGO_DELIVERABLES[service.id];
   // Prices are live (GET /catalog); the local list only gives the plan names. No price until the live one arrives.
@@ -447,7 +451,7 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
       <span className={s.headerCaption}>{isVisa ? "Un paso a la vez, contigo." : "Un paso más cerca."}</span>
       <button ref={closeButton} className={s.close} type="button" aria-label="Cerrar y volver a los servicios" onClick={requestClose}><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg></button>
     </header>
-    {immersive && path !== null && stage !== "decision" && <JourneyMap steps={journeySteps.map(step => step.label)} current={journeyIndex} minutesLeft={minutesLeft} />}
+    {immersive && path !== null && stage !== "decision" && (secondFilm || stage !== "platform") && <JourneyMap steps={journeySteps.map(step => step.label)} current={journeyIndex} minutesLeft={minutesLeft} />}
     {resumed && <div className={s.resumeNotice} role="status">
       <span>{saved?.origin === "chat" ? "Tus respuestas del chat ya están aquí." : "Seguimos donde lo dejaste."}</span>
       <button type="button" onClick={startOver}>Empezar de nuevo</button>
@@ -469,10 +473,10 @@ function OpenDialog({ service, origin, onClose, initialStage = "service", initia
           {stage !== "service" && <p className={s.serviceContext}>{service.name}</p>}
         </div>
 
-        {stage === "service" && path === null && <ServiceRoute serviceName={isVisa ? "Visa Juvenil" : service.name} art={`/contygo/v8/servicio-${service.id}.webp`} family={service.season ? "temporada" : service.category} filmSeconds={firstFilm.src ? firstFilm.duration || 100 : 0} filmCaptions={Boolean(firstFilm.captions)} processSeconds={(platformFilm.duration || 60) + 20} lottery={service.id === LOTTERY_SERVICE} onStart={() => choosePath("full")} />}
+        {stage === "service" && path === null && <ServiceRoute serviceName={isVisa ? "Visa Juvenil" : service.name} art={`/contygo/v8/servicio-${service.id}.webp`} family={service.season ? "temporada" : service.category} filmSeconds={firstFilm.src ? firstFilm.duration || 100 : 0} filmCaptions={Boolean(firstFilm.captions)} processSeconds={secondFilm ? (platformFilm.duration || 60) + 20 : 0} lottery={service.id === LOTTERY_SERVICE} onStart={() => choosePath("full")} />}
         {stage === "service" && path !== null && <VisaJuvenilExperience key={attempt} onWatchFilm={path === "fast" ? watchFilm : undefined} serviceId={service.id} serviceName={isVisa ? "Visa Juvenil" : service.name} visualTheme={visualTheme} film={process.env.NODE_ENV !== "production" && previewFilm ? previewFilm : getRebuildServiceFilm(service.id)} nextFilm={platformFilm} initialSession={visaSession} onSessionChange={setVisaSession} onPhaseChange={setVisaPhase} onContinue={() => changeStage("platform")} replayCompletion={completedPreview} />}
 
-        {stage === "platform" && <div className={s.closingConcept}><ContractClosingConcept key={service.id} autoPlay service={service} film={platformFilm} displayName={visaSession?.displayName} priority={visaSession?.priority} asylum={visaSession?.asylum} hearing={visaSession?.hearing} eligible={visaSession?.eligible} preparedVoice={closingVoice} skipFilm={process.env.NODE_ENV !== "production" && previewClosing} evaluationSaved={kept} reference={visaSession?.externalRef ? publicRef(visaSession.externalRef) : null} onContract={service.id === LOTTERY_SERVICE ? () => setChooser(true) : closingNeedsPerson ? () => changeStage("decision") : undefined} /></div>}
+        {stage === "platform" && <div className={s.closingConcept}><ContractClosingConcept key={service.id} autoPlay service={service} film={platformFilm} displayName={visaSession?.displayName} priority={visaSession?.priority} asylum={visaSession?.asylum} hearing={visaSession?.hearing} eligible={visaSession?.eligible} preparedVoice={closingVoice} skipFilm={!secondFilm || (process.env.NODE_ENV !== "production" && previewClosing)} evaluationSaved={kept} reference={visaSession?.externalRef ? publicRef(visaSession.externalRef) : null} onContract={service.id === LOTTERY_SERVICE ? () => setChooser(true) : closingNeedsPerson ? () => changeStage("decision") : undefined} /></div>}
 
         {/* El bot termina en la ficha: datos, código y firma en ContyGo (lib/contygo-api). */}
         {/* The chat's verdict is for the service it asked about; another variant is evaluated by contygo when contracting. */}

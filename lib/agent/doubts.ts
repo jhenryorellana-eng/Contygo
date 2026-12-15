@@ -12,7 +12,9 @@ export interface DoubtReply { heard: string; reply: string; covered: boolean; /*
 
 /** The bot's rules for any doubt, in the interview or at the end. */
 /** Money is not the call's (25-10-2026): the price and the ways to pay are in the process film, after the call. */
-export const COST_REPLY = "El precio y las formas de pago te los mostramos en el vídeo que viene después de esta llamada, y también los verás en tu contrato antes de firmar.";
+/* 14-12-2026 · One film per service, and none of them says our prices: the owner (10-12-2026) wants the costs and the
+   current promotions given after the evaluation, by the advisor or by the assistant, in the chat. */
+export const COST_REPLY = "El precio, las formas de pago y las promociones vigentes te los da tu asesor o el asistente en tu chat, al terminar esta evaluación. También los verás en tu contrato antes de firmar.";
 
 /** The rules, with the fixed answer to a question about costs (each service may have its own: the lottery's, 26-10-2026). */
 export const doubtRules = (costReply = COST_REPLY) => [

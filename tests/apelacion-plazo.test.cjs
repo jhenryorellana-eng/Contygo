@@ -23,12 +23,12 @@ const say = async body => (await POST(b.request('/api/agent/service-intake', { s
 const ymd = days => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 test.beforeEach(() => { freshModules(); net = mockFetch(); contygoDefaults(net); b = browser(); b.newIp(); });
 
-test('fuera de plazo, el agente lo dice antes del vídeo en vez de «¡Listo!»', async () => {
+test('fuera de plazo, el agente lo dice en vez de «¡Listo!», sin anunciar otro vídeo', async () => {
   net.on('POST', '/eligibility/evaluate', { status: 200, body: { eligible: false, missingQuestionIds: [], disqualifiedQuestionIds: [ids.apelQ], disqualified: [{ questionId: ids.apelQ, reason: 'deadline_passed' }], notices: [], anchorYmd: null } });
   const done = await say({ field: ids.apelQ, answer: ymd(40) });
   assert.equal(done.complete, true);
   assert.equal(done.eligible, false);
-  assert.equal(done.message, 'Gracias por responder. Por la fecha que nos diste, conviene revisar bien el plazo de este trámite. Antes de seguir, un asesor revisa tu caso contigo por WhatsApp. En el siguiente vídeo te mostramos cómo te acompañamos.');
+  assert.equal(done.message, 'Gracias por responder. Por la fecha que nos diste, conviene revisar bien el plazo de este trámite. Antes de seguir, un asesor revisa tu caso contigo por WhatsApp.');
   assert.doesNotMatch(done.message, /¡Listo!/);
 });
 

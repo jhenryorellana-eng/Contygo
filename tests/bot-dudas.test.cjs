@@ -37,13 +37,15 @@ test('lo que sabe el bot: la ficha, los nombres de los paquetes y los hechos com
 });
 
 // 25-10-2026: «el precio y demás está en el vídeo 2»: el bot no habla de dinero, solo del proceso y las preguntas frecuentes.
-test('el bot no sabe ni dice nada de dinero: el precio y las formas de pago están en el vídeo que sigue a la llamada', () => {
+test('el bot no sabe ni dice nada de dinero: el precio, los pagos y las promociones los da el asesor o el asistente en el chat', () => {
   for (const { id } of CONTRACT_SERVICES) {
     const knowledge = serviceKnowledge(id, catalog.services);
     assert.doesNotMatch(knowledge, /\$|dólar|honorario|precio|cuota|\btasas?\b|\bpagos?\b|cobra/i, `${id}: sin dinero en lo que sabe`);
   }
   assert.ok(DOUBT_RULES.includes(`reply es exactamente «${COST_REPLY}»`), 'una duda de costos tiene su respuesta fija');
-  assert.match(COST_REPLY, /vídeo que viene después de esta llamada/);
+  // 14-12-2026: los vídeos no dicen precios y ya no hay un vídeo después de la evaluación.
+  assert.match(COST_REPLY, /te los da tu asesor o el asistente en tu chat, al terminar esta evaluación/);
+  assert.doesNotMatch(COST_REPLY, /v[ií]deo/i);
 });
 
 test('la respuesta del modelo se limpia y se acota', () => {

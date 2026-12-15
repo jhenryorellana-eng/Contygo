@@ -659,6 +659,16 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
     voice.stop(); microphone.cancel(); setDeparting(true);
     const overlay = departure.current, scene = root.current;
     if (!overlay || !button || !scene || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onContinue(); return; }
+    // 14-12-2026 · One film per service: there is no second film to open a portal into. The summary steps back and the
+    // guide's closing takes its place.
+    if (!nextFilm.src) {
+      const summary = scene.querySelector("[data-journey-reveal]");
+      if (!summary) { onContinue(); return; }
+      departureTimeline.current = gsap.timeline({ onComplete: () => { if (alive.current) onContinue(); } })
+        .to(button, { scale: .96, duration: .12, ease: "power2.in" }, 0)
+        .to(summary, { opacity: 0, scale: 1.025, filter: "blur(9px)", duration: .42, ease: "power2.in" }, .06);
+      return;
+    }
     // The portal ends on the second film's own first frame (every one opens on this navy), so the film starts without a jump.
     const filmColor = "#081A39";
     const from = button.getBoundingClientRect(), bounds = scene.getBoundingClientRect();
@@ -884,7 +894,7 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
       </div>
     </section>
     {journey==="gathering"&&<div ref={completionSeed} className={s.completionSeed} aria-hidden="true"><img src="/contygo/brand/symbol-light.png" alt=""/></div>}
-    {phase==="interview"&&journey!=="chat"&&<VisaJourneyReveal serviceName={serviceName} summary={session.summary} eligible={session.eligible} unavailableOnline={Boolean(session.unavailableOnline || session.escalate)} helpHref={helpLink} displayName={session.displayName} onDisplayNameChange={displayName=>updateSession({...sessionRef.current,displayName})} phone={session.phone} onPhoneChange={phone=>updateSession({...sessionRef.current,phone})} email={session.email} onEmailChange={email=>updateSession({...sessionRef.current,email})} guidance={session.guidance} onContinue={continueToFilm} onEdit={restartAnswers} departing={departing} pending={journey==="gathering"} fromChat={hasGathered.current} guide={guide}/>}
+    {phase==="interview"&&journey!=="chat"&&<VisaJourneyReveal serviceName={serviceName} summary={session.summary} eligible={session.eligible} unavailableOnline={Boolean(session.unavailableOnline || session.escalate)} helpHref={helpLink} displayName={session.displayName} onDisplayNameChange={displayName=>updateSession({...sessionRef.current,displayName})} phone={session.phone} onPhoneChange={phone=>updateSession({...sessionRef.current,phone})} email={session.email} onEmailChange={email=>updateSession({...sessionRef.current,email})} guidance={session.guidance} onContinue={continueToFilm} continueLabel={nextFilm.src ? undefined : "Terminar mi evaluación"} onEdit={restartAnswers} departing={departing} pending={journey==="gathering"} fromChat={hasGathered.current} guide={guide}/>}
     {phase==="interview"&&journey!=="chat"&&<div ref={leadCaptcha.container} className={s.leadCaptcha}/>}
     <div className={s.unfoldLine} data-unfold-line aria-hidden="true"/>
     <div ref={portalAtmosphere} className={s.portalAtmosphere} aria-hidden="true">{journey!=="chat"&&<>
@@ -892,7 +902,7 @@ export default function VisaJuvenilExperience({ film, nextFilm, initialSession, 
       <div className={s.portalGlowBottom}><LiquidGlow className={s.portalGlowSurface} intensity={.9}/></div>
     </>}</div>
     <div ref={departure} className={s.departure} aria-hidden="true">
-      {journey!=="chat"&&<video ref={portalVideo} data-portal-video src={nextFilm.src??undefined} poster={nextFilm.poster} preload="auto" muted playsInline tabIndex={-1}/>}
+      {journey!=="chat"&&nextFilm.src&&<video ref={portalVideo} data-portal-video src={nextFilm.src} poster={nextFilm.poster} preload="auto" muted playsInline tabIndex={-1}/>}
       <span className={s.portalLight} data-portal-light/>
       <img className={s.portalSymbol} data-portal-symbol src="/contygo/brand/symbol-light.png" alt=""/>
       <span className={s.portalRim} data-portal-rim/>

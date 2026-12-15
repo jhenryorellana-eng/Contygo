@@ -38,14 +38,16 @@ test('la página se dibuja sin precios inventados y no es para los buscadores', 
   const html = renderToStaticMarkup(React.createElement(LinksMenu));
   assert.match(html, /Carta de servicios/);
   // Un botón por link (más la línea del pie que lo explica), y el mismo mensaje directo a WhatsApp. Desde el 09-12-2026
-  // cada servicio que se contrata tiene dos links: su guía (vídeo y evaluación) y su contrato.
-  const doors = items.length + items.filter(item => item.contractUrl).length;
+  // cada servicio que se contrata tiene dos links: su guía (vídeo y evaluación) y su contrato; y desde el 14-12-2026, un
+  // tercero solo donde cierra el equipo: la llamada de Visa Juvenil. Las páginas de anuncios van aparte, sin mensaje.
+  const doors = items.length + items.filter(item => item.contractUrl).length + items.filter(item => item.closes === 'team').length;
   assert.equal((html.match(/>Copiar mensaje</g) || []).length, doors);
   assert.equal((html.match(/href="https:\/\/wa\.me\/\?text=/g) || []).length, doors);
   // Cada uno se nombra una vez más en la nota de arriba, que dice cómo se usan (09-12-2026, los dos flujos del dueño).
   assert.equal((html.match(/>Video y evaluación</g) || []).length, items.filter(item => item.contractUrl).length + 1);
-  assert.equal((html.match(/>Contrato directo</g) || []).length, items.filter(item => item.contractUrl).length + 1);
-  assert.match(html, /Así se usan los dos links[\s\S]*con un asesor o con el bot[\s\S]*vuelve al chat y escribe <strong>«Listo»<\/strong>/);
+  assert.equal((html.match(/>Contrato directo</g) || []).length, items.filter(item => item.closes === 'self').length + 1, 'Visa Juvenil no lo tiene: su contrato va después de la llamada');
+  assert.equal((html.match(/>Página del servicio</g) || []).length, 0, 'la página de anuncios ya no es un link de la fila');
+  assert.match(html, /Así se usan los links[\s\S]*con un asesor o con el bot[\s\S]*vuelve al chat y escribe <strong>«Listo»<\/strong>/);
   // Lo que el cliente pregunta después sale del catálogo, bajo «Qué incluye».
   assert.equal((html.match(/>Qué incluye</g) || []).length, items.filter(item => item.slug).length);
   assert.equal((html.match(/Más pedido/g) || []).length, 3);
@@ -154,8 +156,9 @@ test('la carta dice cómo se usan los dos links, con la misma palabra que pide e
   assert.equal(CHAT_WORD, 'Listo');
   assert.equal(closing.CHAT_WORD, CHAT_WORD, 'la palabra del cierre y la de la carta son la misma');
   assert.equal(LINK_BACK, 'Cuando termines, vuelve a este chat y escribe *Listo*.');
-  assert.match(LINKS_FLOW, /^Cómo se usan los dos links de un servicio \(igual con un asesor o con el bot\):\n1\. Se envía el link «Video y evaluación»/);
-  assert.match(LINKS_FLOW, /\n2\. Al terminar, la página le pide volver a este chat y escribir «Listo»\.\n3\. Cuando el cliente escribe «Listo», se le envía el link «Contrato directo»/);
+  assert.match(LINKS_FLOW, /^Cómo se usan los links de un servicio \(igual con un asesor o con el bot\):\n1\. Se envía el video del servicio dentro del chat \(el archivo «Video»\) o el link «Video y evaluación»/);
+  assert.match(LINKS_FLOW, /\n2\. Al terminar, la página le pide volver a este chat y escribir «Listo»\.\n3\. Cuando el cliente escribe «Listo», el siguiente link depende del servicio:\n   - Servicio «Lo hace él mismo» \(todos menos Visa Juvenil\): se le envía el link «Contrato directo»/);
+  assert.match(LINKS_FLOW, /\n   - Servicio «Con llamada» \(Visa Juvenil\): se le envía el link «Llamada con el equipo»[^\n]*El link «Contrato» se envía solo después de esa llamada/);
   // Quien llegó sin chat escribe al equipo con la misma palabra por delante: un bot de WhatsApp la reconoce igual.
   assert.equal(whatsappEvaluationDoneMessage('Visa Juvenil', 'Ana', 'WEB-ABC123'), 'Listo. Ya vi el video y terminé mi evaluación de Visa Juvenil en la web de ContyGo. Me llamo Ana. ¿Cuál es mi siguiente paso? (ref. WEB-ABC123)');
   assert.equal(whatsappEvaluationDoneMessage('Asilo'), 'Listo. Ya vi el video y terminé mi evaluación de Asilo en la web de ContyGo. ¿Cuál es mi siguiente paso?');
@@ -186,7 +189,9 @@ test('cada servicio que se contrata tiene dos links: su guía y su contrato, con
     assert.equal(getServiceContractUrl(item.key), `/contrato/${canonical}`);
     if (short !== canonical) assert.match(nextConfig, new RegExp(`"?${canonical.replace(/-/g, '\\-')}"?: \\[[^\\]]*"${short}"`, 's'), `${short} → ${canonical}`);
     // La carta entera nombra los dos.
-    assert.match(linkLine(item, null), new RegExp(`Video y evaluación: https://${item.url}\nContrato directo: https://${item.contractUrl}$`));
+    assert.match(linkLine(item, null), item.key === 'visa-juvenil'
+      ? new RegExp(`\nCierre: con llamada\nVideo \\(archivo para enviar en el chat · \\d:\\d\\d · [\\d.]+ MB\\): https://${item.film.url}\nVideo y evaluación: https://${item.url}\nLlamada con el equipo: https://${item.ownUrl}\nContrato: https://${item.contractUrl}$`)
+      : new RegExp(`\nCierre: lo hace él mismo\nVideo \\(archivo para enviar en el chat · \\d:\\d\\d · [\\d.]+ MB\\): https://${item.film.url}\nVideo y evaluación: https://${item.url}\nContrato directo: https://${item.contractUrl}$`));
     // El mensaje del primer link pide volver al chat; el del segundo no promete nada de la evaluación.
     assert.match(linkMessage(item, null), /\nCuando termines, vuelve a este chat y escribe \*Listo\*\.$/, item.key);
     assert.doesNotMatch(linkMessage(item, null), /contrato/i, item.key);
@@ -195,4 +200,115 @@ test('cada servicio que se contrata tiene dos links: su guía y su contrato, con
   // Un servicio oculto no tiene link de contrato.
   for (const service of CONTYGO_SERVICES.filter(entry => entry.hidden)) assert.equal(getServiceContractUrl(service.id), null);
   assert.match(nextConfig, /source: `\/contrato\/\$\{alias\}`, destination: `\/contrato\/\$\{canonical\}`/);
+});
+
+// 14-12-2026, el dueño: «hay servicios en los que él debe de poder hacerlo él mismo, pero debe de haber servicios en los
+// que sí o sí debe de agendar una llamada, como visa juvenil… cada servicio debe de tener su link personal. Todo esto debe
+// de estar en la sección de links», y precisó: «solo visa juvenil debe de ser en llamada, dado que es un servicio de
+// ticket alto».
+test('cada servicio dice cómo se cierra y tiene su página propia; solo Visa Juvenil va siempre con llamada', () => {
+  const { linkDoors, CLOSES_LABEL } = require('../lib/contygo-links.ts');
+  const { getServiceOwnPageUrl, getServiceGuideUrl } = require('../lib/contygo.ts');
+  const { closesWithTeam } = require('../lib/contygo-llamadas.ts');
+  const { CONTYGO_SERVICES } = require('../lib/contygo-catalog.ts');
+  const nextConfig = fs.readFileSync(path.join(root, 'next.config.mjs'), 'utf8');
+  assert.deepEqual(CLOSES_LABEL, { team: 'Con llamada', self: 'Lo hace él mismo' });
+  assert.deepEqual(items.filter(item => item.closes === 'team').map(item => item.key), ['visa-juvenil']);
+  for (const item of items.filter(entry => entry.slug)) {
+    if (item.key === 'preparacion-audiencia') {
+      // Se reserva con Henry: ni contrato ni llamada de ventas, y un solo link.
+      assert.equal(item.ownUrl, undefined); assert.equal(item.closes, undefined); assert.equal(linkDoors(item), null);
+      assert.equal(getServiceOwnPageUrl(item.key), null);
+      continue;
+    }
+    assert.equal(item.closes, closesWithTeam(item.key) ? 'team' : 'self', item.key);
+    // Su página propia, con el mismo nombre corto que sus otros links, llega a una página que existe.
+    assert.equal(item.ownUrl, item.url.replace(`${LINKS_HOST}/`, `${LINKS_HOST}/empieza/`), item.key);
+    const short = item.ownUrl.split('/empieza/')[1], canonical = getServiceGuideUrl(item.key).slice(1);
+    assert.equal(getServiceOwnPageUrl(item.key), `/empieza/${canonical}`);
+    if (short !== canonical) assert.match(nextConfig, new RegExp(`"?${canonical.replace(/-/g, '\\-')}"?: \\[[^\\]]*"${short}"`, 's'), `${short} → ${canonical}`);
+    const doors = linkDoors(item);
+    assert.equal(doors.length, item.closes === 'team' ? 3 : 2, item.key);
+    assert.equal(doors[0].key, 'guide');
+    assert.equal(doors.filter(door => door.main).length, 1, 'un solo link «para cuando escribe Listo»');
+    if (item.closes === 'team') {
+      // La llamada va segunda y es la que se envía al escribir «Listo»; el contrato, solo después.
+      assert.deepEqual(doors.map(door => [door.key, door.title, Boolean(door.main)]), [['guide', 'Video y evaluación', false], ['own', 'Llamada con el equipo', true], ['contract', 'Contrato', false]]);
+      assert.match(doors[2].hint, /Solo después de la llamada/);
+      assert.match(linkMessage(item, null, 'own'), /Agenda tu llamada con nuestro equipo, o pide que te llamemos ahora, aquí:\nhttps:\/\/landing\.contygo\.app\/empieza\/visa-juvenil$/);
+      assert.doesNotMatch(linkMessage(item, null, 'own'), /tú mismo/i, 'su página no ofrece hacerlo solo');
+    } else {
+      assert.deepEqual(doors.map(door => [door.key, door.title, Boolean(door.main)]), [['guide', 'Video y evaluación', false], ['contract', 'Contrato directo', true]]);
+      assert.match(linkMessage(item, null, 'own'), /Puedes hacer tu contrato tú mismo o agendar una llamada con nuestro equipo:\nhttps:\/\/landing\.contygo\.app\/empieza\//);
+    }
+    assert.doesNotMatch(linkMessage(item, null, 'own'), /Listo|vuelve/, item.key);
+  }
+  for (const service of CONTYGO_SERVICES.filter(entry => entry.hidden)) assert.equal(getServiceOwnPageUrl(service.id), null);
+  assert.match(nextConfig, /source: `\/empieza\/\$\{alias\}`, destination: `\/empieza\/\$\{canonical\}`/);
+  // La página lo dice en cada fila, y el asistente del equipo también lo sabe.
+  const html = renderToStaticMarkup(React.createElement(require('../components/contygo/links/LinksMenu.tsx').default));
+  assert.equal((html.match(/>Con llamada</g) ?? []).length, 1);
+  assert.equal((html.match(/>Lo hace él mismo</g) ?? []).length, items.filter(item => item.closes === 'self').length);
+  assert.match(html, /Llamada con el equipo<\/strong><small>[^<]*<\/small><\/span><\/header><a [^>]*href="https:\/\/landing\.contygo\.app\/empieza\/visa-juvenil"/);
+  const { teamKnowledge } = require('../lib/agent/team-chat.ts');
+  assert.match(teamKnowledge([]), /Visa Juvenil es la excepción[^\n]*se cierra SIEMPRE con una llamada del equipo/);
+});
+
+// 14-12-2026, el dueño: «quiero que los videos nuevos estén en la sección de links, ya que ahora se usarán solo esos
+// videos. Esto es para que el bot tenga la capacidad de sacar los videos de ahí y también los links de los contratos
+// directos, mas no los de los ADS».
+test('cada servicio tiene su video nuevo como archivo que cabe en un chat, y lo que lee el bot no trae páginas de anuncios', async () => {
+  const { SERVICE_FILMS, CHAT_VIDEO_LIMIT_MB, chatFilm } = require('../lib/contygo-video3.ts');
+  const { adPages, filmLength, LINKS_FLOW } = require('../lib/contygo-links.ts');
+  const nextConfig = fs.readFileSync(path.join(root, 'next.config.mjs'), 'utf8');
+  const services = items.filter(item => item.slug);
+  assert.equal(filmLength(181.5), '3:02'); assert.equal(filmLength(107), '1:47');
+  assert.equal(CHAT_VIDEO_LIMIT_MB, 16, 'el límite de un video en la API de WhatsApp');
+  assert.deepEqual(services.filter(item => !item.film).map(item => item.key), [], 'un video por servicio');
+  for (const item of services) {
+    const film = chatFilm(item.key), short = item.url.replace(`${LINKS_HOST}/`, '');
+    // Es el video NUEVO del servicio (el único que se usa), en su versión para chat.
+    assert.equal(item.film.seconds, SERVICE_FILMS[item.key].duration, item.key);
+    assert.equal(item.film.url, `${LINKS_HOST}/video/${short}.mp4`);
+    assert.equal(item.film.path, `/video/${short}.mp4`);
+    // /video/<corto>.mp4 sirve ese archivo (next.config.mjs), y el archivo existe y pesa lo que la carta dice: menos de 16 MB.
+    assert.match(nextConfig, new RegExp(`(^|[ {,])"?${short.replace(/-/g, '\\-')}"?: "${item.key}"`, 'm'), `${short} → ${item.key}`);
+    const bytes = fs.statSync(path.join(root, 'public', film.file)).size;
+    assert.ok(bytes <= 15.5e6, `${item.key}: ${bytes} bytes`);
+    assert.ok(Math.abs(bytes / 1e6 - item.film.megabytes) < 0.06, `${item.key}: pesa ${(bytes / 1e6).toFixed(2)} MB y la carta dice ${item.film.megabytes}`);
+    assert.ok(fs.existsSync(path.join(root, 'public', item.film.poster)), item.film.poster);
+    assert.match(linkLine(item, null), new RegExp(`Video \\(archivo para enviar en el chat · ${filmLength(item.film.seconds)} · ${String(item.film.megabytes).replace('.', '\\.')} MB\\): https://${LINKS_HOST}/video/${short}\\.mp4\n`), item.key);
+  }
+  assert.match(nextConfig, /source: `\/video\/\$\{short\}\.mp4`, destination: `\/contygo\/films\/v3\/\$\{id\}-v3-chat\.mp4`/);
+  // Lo que se le da al bot («Copiar toda la carta»): videos y links de contrato, y ninguna página de anuncios salvo la
+  // llamada de Visa Juvenil.
+  const carta = LINKS_FLOW + '\n' + items.map(item => linkLine(item, null)).join('\n');
+  assert.deepEqual(carta.match(/https:\/\/landing\.contygo\.app\/empieza\/[a-z0-9-]+/g), ['https://landing.contygo.app/empieza/visa-juvenil']);
+  assert.equal((carta.match(/\nContrato directo: https:/g) ?? []).length, items.filter(item => item.closes === 'self').length);
+  assert.match(LINKS_FLOW, /Las páginas de anuncios[^\n]*no se envían en el chat y el bot no las usa/);
+  // La página: el video abre cada fila, con «Copiar link», «Descargar» y «Ver»; las páginas de anuncios, aparte.
+  const html = renderToStaticMarkup(React.createElement(require('../components/contygo/links/LinksMenu.tsx').default));
+  assert.equal((html.match(/>Video del servicio</g) ?? []).length, services.length + 1, 'una vez por servicio, y otra en la nota del pie que lo explica');
+  assert.equal((html.match(/ download="ContyGo - [^"]+\.mp4"/g) ?? []).length, services.length);
+  assert.match(html, /href="\/video\/visa-juvenil\.mp4" download="ContyGo - Visa Juvenil Premium\.mp4"/);
+  assert.match(html, /Páginas para anuncios[\s\S]*No se envían en el chat y el bot no las usa/);
+  assert.deepEqual(adPages().map(page => page.key), items.filter(item => item.ownUrl).map(item => item.key));
+  const ads = html.slice(html.indexOf('id="anuncios"'));
+  for (const page of adPages()) assert.ok(ads.includes(`href="https://${page.url}"`), page.url);
+  assert.ok(html.indexOf('id="anuncios"') > html.lastIndexOf('id="servicio-'), 'después de todos los servicios');
+  // Lo que lee un programa: /api/links.
+  const feed = await require('../app/api/links/route.ts').GET().json();
+  assert.equal(feed.word, 'Listo'); assert.equal(feed.videoLimitMegabytes, 16);
+  assert.deepEqual(feed.services.map(service => service.id), services.map(item => item.key));
+  for (const service of feed.services) {
+    const item = items.find(entry => entry.key === service.id);
+    assert.equal(service.video.url, `https://${item.film.url}`);
+    assert.ok(service.video.megabytes < feed.videoLimitMegabytes);
+    assert.equal(service.guideUrl, `https://${item.url}`);
+    assert.equal(service.contractUrl, item.contractUrl ? `https://${item.contractUrl}` : null);
+    if (service.id === 'visa-juvenil') assert.deepEqual([service.closes, service.callUrl, service.afterWord], ['team', 'https://landing.contygo.app/empieza/visa-juvenil', { send: 'call', url: 'https://landing.contygo.app/empieza/visa-juvenil' }]);
+    else if (service.id === 'preparacion-audiencia') assert.deepEqual([service.closes, service.callUrl, service.contractUrl, service.afterWord], ['booking', null, null, null]);
+    else assert.deepEqual([service.closes, service.callUrl, service.afterWord], ['self', null, { send: 'contract', url: service.contractUrl }]);
+  }
+  assert.deepEqual(JSON.stringify(feed).match(/landing\.contygo\.app\/empieza\/[a-z0-9-]+/g).filter(url => !url.endsWith('/visa-juvenil')), []);
 });

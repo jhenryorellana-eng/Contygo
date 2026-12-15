@@ -20,6 +20,8 @@ type Props = {
   email?: string;
   onEmailChange?: (email: string) => void;
   onContinue: (button: HTMLButtonElement) => void;
+  /** What the main button says when no film follows (14-12-2026: one film per service; the evaluation ends on its closing). */
+  continueLabel?: string;
   onEdit: () => void;
   departing?: boolean;
   pending?: boolean;
@@ -68,7 +70,7 @@ export function Celebration({ placement = "scene" }: { placement?: "scene" | "br
   </div>;
 }
 
-export default function VisaJourneyReveal({ summary = [], eligible = null, guidance, onContinue, onEdit, departing = false, pending = false, fromChat = false, serviceName = "Visa Juvenil", displayName = "", onDisplayNameChange, phone = "", onPhoneChange, email = "", onEmailChange, guide, unavailableOnline = false, helpHref }: Props) {
+export default function VisaJourneyReveal({ summary = [], eligible = null, guidance, onContinue, continueLabel, onEdit, departing = false, pending = false, fromChat = false, serviceName = "Visa Juvenil", displayName = "", onDisplayNameChange, phone = "", onPhoneChange, email = "", onEmailChange, guide, unavailableOnline = false, helpHref }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -119,7 +121,8 @@ export default function VisaJourneyReveal({ summary = [], eligible = null, guida
       <h2 ref={heading} id={headingId} tabIndex={-1} className={s.title}>
         <span>Ya diste</span><span>el primer paso.</span>
       </h2>
-      <p className={s.subtitle}>Ahora descubre cómo ContyGo<br className={s.mobileBreak} /> te acompaña.</p>
+      {/* With no film after the evaluation, the line says what this screen is for. */}
+      <p className={s.subtitle}>{continueLabel ? <>Déjanos tus datos<br className={s.mobileBreak} /> para seguir contigo.</> : <>Ahora descubre cómo ContyGo<br className={s.mobileBreak} /> te acompaña.</>}</p>
 
       {summary.length > 0 && <section className={s.summary} aria-label="Tus respuestas">
         <span className={s.summaryBadge} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" style={{ width: 26, height: 26 }}><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
@@ -138,8 +141,9 @@ export default function VisaJourneyReveal({ summary = [], eligible = null, guida
       {onEmailChange&&<label className={s.namePrompt} data-invalid={emailInvalid||undefined}>¿A qué correo te escribimos?<span id={emailHelp}>{emailInvalid?"Revisa tu correo":"Tu correo · opcional"}</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={160} value={email} disabled={pending||departing} placeholder="nombre@correo.com" aria-invalid={emailInvalid||undefined} aria-describedby={emailHelp} onBlur={()=>setEmailTouched(true)} onChange={event=>onEmailChange(event.target.value.trim())}/></label>}
       {onPhoneChange&&<div className={s.namePrompt} data-invalid={phoneInvalid||undefined}><span className={s.promptLabel}>¿A qué teléfono te podemos escribir?</span><span id={phoneHelp}>{phoneInvalid?"Revisa el número y el país":"WhatsApp o celular · opcional"}</span><PhoneField value={phone} onChange={onPhoneChange} onBlur={()=>setPhoneTouched(true)} disabled={pending||departing} invalid={phoneInvalid} describedBy={phoneHelp}/><small className={s.contactNotice}>Al dejar tu teléfono aceptas que ContyGo te escriba por WhatsApp sobre este trámite. <a href="/privacidad" target="_blank" rel="noopener noreferrer">Ver privacidad</a>.</small></div>}
       <button className={s.primary} data-journey-continue type="button" disabled={departing || pending} onClick={event => { guide?.stop(); onContinue(event.currentTarget); }}>
-        <span className={s.play} aria-hidden="true"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M6.8 4.7a.7.7 0 0 1 1.1-.6l8 5.3a.7.7 0 0 1 0 1.2l-8 5.3a.7.7 0 0 1-1.1-.6Z" /></svg></span>
-        <span className={s.buttonLabel}>Conocer la propuesta</span>
+        {/* The play mark promises a film: only where one follows. */}
+        {!continueLabel && <span className={s.play} aria-hidden="true"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M6.8 4.7a.7.7 0 0 1 1.1-.6l8 5.3a.7.7 0 0 1 0 1.2l-8 5.3a.7.7 0 0 1-1.1-.6Z" /></svg></span>}
+        <span className={s.buttonLabel}>{continueLabel ?? "Conocer la propuesta"}</span>
         <svg className={s.arrow} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
 

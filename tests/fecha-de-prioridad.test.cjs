@@ -187,7 +187,9 @@ test('ajuste: fecha próxima → «muy cerca», con la distancia, y el contrato 
   assert.equal(done.complete, true);
   assert.equal(done.eligible, false);
   assert.equal(done.message, adjustment.ADJUSTMENT_FINISH.near);
-  assert.match(done.message, /muy cerca.*contrato previo.*siguiente vídeo.*garantías y la oferta/);
+  // 14-12-2026: ya no hay segundo vídeo; las garantías y la oferta se cuentan en el chat.
+  assert.match(done.message, /muy cerca.*contrato previo.*En tu chat te contamos sus garantías y la oferta\.$/);
+  for (const line of Object.values(adjustment.ADJUSTMENT_FINISH)) assert.doesNotMatch(line, /v[ií]deo/i);
   assert.deepEqual([done.priority.status, done.priority.near, done.priority.previo], ['waiting', true, true]);
   assert.equal(done.guidance.title, 'Tu fecha de prioridad está muy cerca');
   assert.match(done.guidance.detail, /puede avanzar, detenerse o retroceder/, 'nunca promete un plazo');
@@ -240,7 +242,7 @@ test('ajuste: una fecha escrita no necesita a Gemini; si es ambigua, la pregunta
   assert.match(calls[0].config.systemInstruction, /intercambiables/);
 });
 
-test('cierre del segundo vídeo: va de la mano con lo que dijo el agente', () => {
+test('el cierre va de la mano con lo que dijo el agente, sin vídeo delante', () => {
   const closing = require('../components/contygo/juvenil/closingSpeech.ts');
   const variant = priority => closing.closingVariant('i-485', priority);
   assert.equal(variant({ status: 'current', previo: false }), 'current');
@@ -255,13 +257,8 @@ test('cierre del segundo vídeo: va de la mano con lo que dijo el agente', () =>
   assert.match(closing.closingScript('', 'i-485', 'near'), /^Ya terminaste tu evaluación\. Tu fecha está muy cerca\..*escribe Listo\./);
   assert.match(closing.closingScript('', 'i-485', 'far'), /Tu fecha aún está por llegar.*escribe Listo\./);
   for (const variant of ['current', 'near', 'far', 'unknown']) assert.doesNotMatch(closing.closingScript('Ana', 'i-485', variant), /contrato|Toca /i, variant);
-  const media = require('../lib/contygo-rebuild-media.ts');
-  const tech = require('../lib/contygo-video2.ts').TECH_PLATFORM_FILMS['i-485']; // el vídeo 2 técnico (26-10-2026)
-  // El vídeo es el mismo archivo; la guía lo termina antes de su escena grabada «crea tu contrato tú mismo».
-  const film = media.getRebuildPlatformFilm('i-485');
-  assert.deepEqual([film.src, film.endAt, film.duration], [tech.src, media.PLATFORM_FILM_ENDS['i-485'], media.PLATFORM_FILM_ENDS['i-485']]);
-  assert.ok(film.endAt < tech.duration);
-  assert.equal(media.getRebuildPlatformFilm('i-485').provisional, undefined, 'ya no es el clip provisional');
+  // 14-12-2026 · Un vídeo por servicio: el ajuste de estatus ya no tiene segundo vídeo antes del cierre.
+  assert.equal(require('../lib/contygo-rebuild-media.ts').getRebuildPlatformFilm('i-485').src, null);
   assert.equal(closing.closingScript('', 'visa-juvenil'), closing.closingScript('', 'visa-juvenil', null), 'los demás servicios no cambian');
 });
 

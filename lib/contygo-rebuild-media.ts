@@ -1,4 +1,5 @@
 import { TECH_PLATFORM_FILMS } from "./contygo-video2";
+import { SERVICE_FILMS, hasSingleFilm } from "./contygo-video3";
 import { CONTYGO_SERVICES, type ContygoCategory } from "./contygo-catalog";
 import { AJUSTE_ESTATUS_VIDEO, AJUSTE_ESTATUS_VIDEO_2, APELACION_VIDEO, APELACION_VIDEO_2, PREPARACION_AUDIENCIA_VIDEO, PREPARACION_AUDIENCIA_VIDEO_2, FIRST_FILMS, REFORZAMIENTO_ASILO_VIDEO, REFORZAMIENTO_ASILO_VIDEO_2, VISA_JUVENIL_VIDEO, VISA_JUVENIL_VIDEO_2, getServicePresentation } from "./contygo-presentation";
 
@@ -39,6 +40,8 @@ export const REBUILD_PLATFORM_FILMS: Record<string, string | null> = {
 /** Shared app demonstration (6 s) until each service's final second film is supplied. */
 export const PROVISIONAL_PLATFORM_FILM: RebuildFilm = { src: "/contygo/hero-video-v2/01-elige-desktop.mp4", poster: "/contygo/hero-video-v2/01-elige-desktop.jpg", captions: "/contygo/hero-video-v2/01-elige.es.vtt", onScreenText: true, duration: 6, provisional: true };
 export function getRebuildServiceFilm(id: string): RebuildFilm {
+  // The service's own film (14-12-2026) comes before any earlier one.
+  if (hasSingleFilm(id)) return { ...SERVICE_FILMS[id] };
   if (id === "visa-juvenil") return { ...VISA_JUVENIL_VIDEO, src: REBUILD_SERVICE_FILMS[id] };
   if (id === "apelacion") return { ...APELACION_VIDEO, src: REBUILD_SERVICE_FILMS[id] };
   if (id === "reforzar-asilo") return { ...REFORZAMIENTO_ASILO_VIDEO, src: REBUILD_SERVICE_FILMS[id] };
@@ -73,6 +76,9 @@ export const PLATFORM_FILM_ENDS: Record<string, number> = {
 };
 
 export function getRebuildPlatformFilm(id: string): RebuildFilm {
+  // 14-12-2026 · One film per service: it also shows how the case is done in the platform, so there is no second film
+  // (src null). The guide goes from the evaluation to its closing, and the assistant offers one film, not two.
+  if (hasSingleFilm(id)) return { src: null, poster: SERVICE_FILMS[id].poster, duration: 0 };
   // The technical second film (26-10-2026) replaces the older one wherever it exists.
   const tech = TECH_PLATFORM_FILMS[id];
   if (tech) return { ...tech, ...(PLATFORM_FILM_ENDS[id] ? { endAt: PLATFORM_FILM_ENDS[id], duration: PLATFORM_FILM_ENDS[id] } : {}) };

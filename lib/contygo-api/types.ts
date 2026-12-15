@@ -145,6 +145,22 @@ export interface UpsertLeadBody {
   aiSummary?: string;
 }
 
+/** GET /team-availability: cuándo atiende una persona del equipo. Ventanas en UTC, sin identidades. */
+export interface TeamAvailability {
+  timezone: string;
+  openNow: boolean;
+  nextOpeningAt: string | null;
+  windows: { startUtc: string; endUtc: string }[];
+}
+
+/** POST /handoffs: «necesito una persona». La tarjeta del lead pasa a «Atención humana» y avisa al puesto. */
+export interface HandoffBody {
+  leadExternalRef: string;
+  reason: string;
+  urgency: "low" | "normal" | "high";
+  summary: string;
+}
+
 export interface UpsertLeadResult {
   leadId: string;
   created: boolean;

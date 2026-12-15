@@ -55,14 +55,22 @@ const destinations = {
 // 09-12-2026 · Links separados, los dos flujos del dueño (un asesor en su chat, o el bot de las redes sociales): «al final
 // ya no debe salir el tema del contrato» y «debe decirle a los usuarios que deberían volver a responder a los asesores o
 // al bot». El cierre aprobado se queda (el avión, el nombre, el vídeo); cambia lo que pide: volver al chat y escribir «Listo».
-test('los servicios usan el cierre aprobado, su nombre y su vídeo; al final piden volver al chat, sin hablar del contrato',()=>{
+// 14-12-2026 · Un vídeo por servicio: el cierre llega justo después de la evaluación, sin vídeo delante. Solo la Lotería
+// (oculta) conserva su segundo vídeo.
+test('los servicios usan el cierre aprobado y su nombre, sin vídeo delante; al final piden volver al chat, sin hablar del contrato',()=>{
   const words=markup=>markup.replace(/<style[\s\S]*?<\/style>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   for(const service of CONTYGO_SERVICES){
-    const film=getRebuildPlatformFilm(service.id);
-    const markup=renderToStaticMarkup(React.createElement(SharedClosing,{autoPlay:true,service,film,displayName:'Ana'}));
+    const film=getRebuildPlatformFilm(service.id),single=service.id!=='loteria-dv-2027';
+    const markup=renderToStaticMarkup(React.createElement(SharedClosing,{autoPlay:true,service,film,displayName:'Ana',skipFilm:single}));
     assert(markup.includes(`data-service-id="${service.id}"`),service.id);
-    assert(markup.includes(`src="${film.src}"`),service.id);
-    assert(fs.existsSync(path.join(root,'public',film.src)),service.id);
+    if(single){
+      assert.equal(film.src,null,service.id);
+      assert.match(markup,/data-empty="true"/,service.id);
+      assert.doesNotMatch(markup,/<video[^>]* (src|poster)=/,service.id);
+    }else{
+      assert(markup.includes(`src="${film.src}"`),service.id);
+      assert(fs.existsSync(path.join(root,'public',film.src)),service.id);
+    }
     assert(!markup.includes('PRUEBA DEL CIERRE'),service.id);
     assert(!markup.includes('Probar solo la transición'),service.id);
     const script=closingScript('Ana',service.id);
@@ -108,43 +116,43 @@ test('el cierre con una persona: solo donde el caso lo pide, y con su botón',()
   }
 });
 
-// Los segundos vídeos terminan con una escena grabada: «Ahora elige cómo seguir: crea tu contrato tú mismo… o pide ayuda a
-// uno de nuestros asesores». No se volvieron a montar: la guía los termina justo antes de esa escena.
-test('cada segundo vídeo termina antes de su escena grabada del contrato',()=>{
+// 14-12-2026 · El dueño: «ya no será vídeo, evaluación, vídeo y contrato; solo será vídeo, evaluación y contrato… este
+// vídeo hace lo que hacían antes dos vídeos». Cada servicio tiene su vídeo (lib/contygo-video3.ts) y ningún segundo.
+test('cada servicio tiene su propio vídeo, con portada y subtítulos, y ningún segundo vídeo',()=>{
+  const {SERVICE_FILMS,hasSingleFilm}=require('../lib/contygo-video3.ts');
+  const services=CONTYGO_SERVICES.filter(entry=>entry.id!=='loteria-dv-2027');
+  assert.deepEqual(Object.keys(SERVICE_FILMS).sort(),services.map(entry=>entry.id).sort());
+  assert.equal(new Set(Object.values(SERVICE_FILMS).map(film=>film.src)).size,services.length);
+  const seconds=stamp=>stamp.split(':').reduce((sum,part)=>sum*60+Number(part),0);
+  for(const {id} of services){
+    const film=getRebuildServiceFilm(id);
+    assert.deepEqual(film,SERVICE_FILMS[id],id);
+    assert.equal(hasSingleFilm(id),true,id);
+    for(const file of [film.src,film.poster,film.captions])assert(fs.existsSync(path.join(root,'public',file)),file);
+    // El dueño: «el vídeo debe durar máximo 4 minutos».
+    assert.ok(film.duration>90&&film.duration<=240,`${id}: ${film.duration}`);
+    assert.ok(fs.statSync(path.join(root,'public',film.src)).size<50e6,`${id}: pesa menos de 50 MB`);
+    // Los subtítulos son el guion con los tiempos de la narración: empiezan con ella y terminan antes que el vídeo.
+    const vtt=fs.readFileSync(path.join(root,'public',film.captions),'utf8');
+    assert.match(vtt,/^WEBVTT\n/,id);
+    const cues=[...vtt.matchAll(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})$/gm)].map(match=>[seconds(match[1]),seconds(match[2])]);
+    assert.ok(cues.length>30,id);
+    assert.ok(cues[0][0]<1.5&&cues.at(-1)[1]<film.duration&&cues.at(-1)[1]>film.duration-6,`${id}: ${cues[0][0]} … ${cues.at(-1)[1]} de ${film.duration}`);
+    for(let index=0;index<cues.length;index++){
+      assert.ok(cues[index][1]>cues[index][0],`${id}: subtítulo ${index+1}`);
+      if(index)assert.ok(cues[index][0]>=cues[index-1][1],`${id}: el subtítulo ${index+1} no pisa al anterior`);
+    }
+    assert.doesNotMatch(vtt,/garantiz\w+ resultados/i,`${id}: el cierre no dice «no garantizamos resultados»`);
+    // Sin segundo vídeo: la guía pasa de la evaluación a su cierre.
+    assert.deepEqual([getRebuildPlatformFilm(id).src,getRebuildPlatformFilm(id).provisional],[null,undefined],id);
+  }
+  // La Lotería (oculta) conserva sus dos vídeos, y el segundo se ve hasta su final.
   const media=require('../lib/contygo-rebuild-media.ts');
-  const {TECH_PLATFORM_FILMS}=require('../lib/contygo-video2.ts');
-  for(const service of CONTYGO_SERVICES.filter(entry=>entry.id!=='loteria-dv-2027')){
-    const end=media.PLATFORM_FILM_ENDS[service.id],tech=TECH_PLATFORM_FILMS[service.id];
-    assert.ok(tech,service.id);
-    assert.ok(end>30&&end<tech.duration-4,`${service.id}: ${end} de ${tech.duration}`);
-    const film=getRebuildPlatformFilm(service.id);
-    assert.deepEqual([film.src,film.endAt,film.duration],[tech.src,end,end],service.id);
-  }
-  assert.equal(media.PLATFORM_FILM_ENDS['loteria-dv-2027'],undefined,'la Lotería conserva su final');
+  assert.equal(hasSingleFilm('loteria-dv-2027'),false);
+  assert.equal(getRebuildPlatformFilm('loteria-dv-2027').src,require('../lib/contygo-video2.ts').TECH_PLATFORM_FILMS['loteria-dv-2027'].src);
   assert.equal(getRebuildPlatformFilm('loteria-dv-2027').endAt,undefined);
-});
-
-test('el segundo vídeo no sustituye los vídeos introductorios aprobados',()=>{
-  const intros=['visa-juvenil','apelacion','reforzar-asilo'].map(id=>getRebuildServiceFilm(id).src);
-  assert.equal(new Set(intros).size,3);
-  for(const id of ['visa-juvenil','apelacion','reforzar-asilo']){
-    const intro=getRebuildServiceFilm(id),second=getRebuildPlatformFilm(id);
-    assert(fs.existsSync(path.join(root,'public',intro.src)));
-    assert.notEqual(intro.src,second.src);
-    // Los tres tienen ya su segundo vídeo final (el de Apelación llegó el 12-10-2026).
-    assert.equal(second.provisional,undefined,id);
-    assert(fs.existsSync(path.join(root,'public',second.src)),id);
-    assert(fs.existsSync(path.join(root,'public',second.poster)),id);
-  }
-});
-
-test('Visa Juvenil usa su segundo vídeo final, con su propio póster',()=>{
-  const second=getRebuildPlatformFilm('visa-juvenil');
-  // 26-10-2026: el vídeo 2 técnico (lib/contygo-video2.ts) sustituye al anterior.
-  assert.equal(second.src,require('../lib/contygo-video2.ts').TECH_PLATFORM_FILMS['visa-juvenil'].src);
-  assert(fs.existsSync(path.join(root,'public',second.src)));
-  assert(fs.existsSync(path.join(root,'public',second.poster)));
-  assert.notEqual(second.poster,getRebuildServiceFilm('visa-juvenil').poster);
+  assert.equal(media.PLATFORM_FILM_ENDS['loteria-dv-2027'],undefined);
+  assert.notEqual(getRebuildServiceFilm('loteria-dv-2027').src,getRebuildPlatformFilm('loteria-dv-2027').src);
 });
 
 test('los servicios públicos enlazan a su ficha específica en ContyGo', () => {

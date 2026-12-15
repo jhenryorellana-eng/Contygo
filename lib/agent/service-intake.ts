@@ -56,7 +56,7 @@ export const sanitizeServiceAnswers = (questions: CatalogQuestion[], input: unkn
 export const nextServiceQuestion = (questions: IntakeQuestion[], answers: ServiceAnswers) =>
   questions.find(question => answers[question.id] === undefined) ?? null;
 
-export const INTAKE_NO_QUESTIONS_FINISH = "¡Listo! Para este servicio no necesito hacerte preguntas previas. Ya diste el primer paso. Ahora sí, descubre cómo ContyGo te acompaña.";
+export const INTAKE_NO_QUESTIONS_FINISH = "¡Listo! Para este servicio no necesito hacerte preguntas previas. Ya diste el primer paso.";
 
 /** The first words of the conversation (21-10-2026): a hello, like the start of a call, then the first question. */
 export function serviceGreeting(serviceName: string, questions: IntakeQuestion[], hasVideo = true) {
@@ -97,7 +97,7 @@ export const reasonDetail = (reason: DisqualifiedReason) => REASON_DETAIL[reason
  *  siempre, porque después el cierre y la ficha llevan a un asesor por WhatsApp y no al contrato en línea. */
 export function ineligibleFinish(result: EligibilityResult) {
   const reasons = Array.from(new Set((result.disqualified ?? []).map(item => item.reason)));
-  return ["Gracias por responder.", ...(reasons.length ? reasons.map(reasonDetail) : [REASON_FALLBACK]), "Antes de seguir, un asesor revisa tu caso contigo por WhatsApp.", "En el siguiente vídeo te mostramos cómo te acompañamos."].join(" ");
+  return ["Gracias por responder.", ...(reasons.length ? reasons.map(reasonDetail) : [REASON_FALLBACK]), "Antes de seguir, un asesor revisa tu caso contigo por WhatsApp."].join(" ");
 }
 
 /** Orientación que ve la persona al terminar. Nunca decide por ella ni da asesoría legal. */
@@ -115,7 +115,7 @@ export function eligibilityGuidance(result: EligibilityResult | null | undefined
   return {
     status: "review",
     title: "Revisemos tu caso con más detalle",
-    detail: [...(reasons.length ? reasons.map(reasonDetail) : [REASON_FALLBACK]), ...notices, "Puedes escribirnos por WhatsApp para revisarlo, o continuar al siguiente vídeo."].join(" "),
+    detail: [...(reasons.length ? reasons.map(reasonDetail) : [REASON_FALLBACK]), ...notices, "Puedes escribirnos por WhatsApp para revisarlo, o continuar."].join(" "),
     sources: [],
   };
 }

@@ -74,7 +74,7 @@ function result(answers: IntakeAnswers, date: string, options: {
   const explanation = options.explanation ? INTAKE_EXPLANATIONS[options.explanation] : "";
   return {
     ok: true, answers, field, complete: field === null, source: options.source,
-    message: options.direct && field ? INTAKE_FOLLOWUPS[field] : [introduction, explanation, field ? INTAKE_QUESTIONS[field] : `${guidance!.title}. Te dejo la orientación inicial por escrito. Puedes continuar al siguiente video para descubrir cómo te acompaña ContyGo.`].filter(Boolean).join(" "),
+    message: options.direct && field ? INTAKE_FOLLOWUPS[field] : [introduction, explanation, field ? INTAKE_QUESTIONS[field] : `${guidance!.title}. Te dejo la orientación inicial por escrito. Puedes continuar.`].filter(Boolean).join(" "),
     ...(guidance ? { guidance } : {}), ...(options.retry ? { retryable: true } : {}),
   };
 }

@@ -11,10 +11,21 @@
    for the contract and what is uploaded, to paste in the client's chat (lib/contygo-requisitos.ts).
    09-12-2026, the owner: each service has TWO links — «1 link donde nuestros trabajadores tengan la opción de poder copiar
    directamente… y el otro link donde ya los lleve directamente a la sección del contrato según el servicio». The row
-   shows them as two numbered doors, each with its own three actions: 1 the guide (video and evaluation), 2 the contract. */
+   shows them as two numbered doors, each with its own three actions: 1 the guide (video and evaluation), 2 the contract.
+   14-12-2026, the owner: «hay servicios en los que él debe de poder hacerlo él mismo, pero debe de haber servicios en los
+   que sí o sí debe de agendar una llamada, como visa juvenil… cada servicio debe de tener su link personal. Todo esto debe
+   de estar en la sección de links ya que es de ahí donde el bot y el trabajador de la empresa sacará los videos». Each
+   row says which kind it is («Con llamada» / «Lo hace él mismo») and has a third door, the service's own page
+   (/empieza/<servicio>). For Visa Juvenil that page is door 2 — the call — and its contract comes after it
+   (lib/contygo-links.ts, linkDoors).
+   The same day: «quiero que los videos nuevos estén en la sección de links, ya que ahora se usarán solo esos videos. Esto
+   es para que el bot tenga la capacidad de sacar los videos de ahí y también los links de los contratos directos, mas
+   no los de los ADS». So each row opens with its film as a FILE (the version that fits inside a chat: copy its link,
+   download it, watch it), and the pages for the ads left the rows: they are listed apart, under «Páginas para
+   anuncios», and are not in «Copiar toda la carta» nor in /api/links, which is what the bot reads. */
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { CLUB_SEEN_ON, LINKS_FLOW, LINK_SECTIONS, SESSION_SET_ON, amount, linkLine, linkMessage, lower, money, paidAtOnce, payLine, waysLine, type LinkItem, type LinkPlan } from "@/lib/contygo-links";
+import { CLOSES_LABEL, CLUB_SEEN_ON, LINKS_FLOW, LINK_SECTIONS, SESSION_SET_ON, adPages, amount, filmLength, linkDoors, linkLine, linkMessage, lower, money, paidAtOnce, payLine, waysLine, type LinkItem, type LinkPlan } from "@/lib/contygo-links";
 import { CHAT_WORD } from "@/lib/contygo-api/messages";
 import { requirementSections, requirementsText } from "@/lib/contygo-requisitos";
 import { formatMoney, type PayWay } from "@/lib/contygo-api/payment-options";
@@ -47,6 +58,8 @@ const Icon = {
   done: <svg viewBox="0 0 24 24" {...stroke} strokeWidth="3" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>,
   find: <svg viewBox="0 0 24 24" {...stroke} strokeWidth="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.800-3.800" /></svg>,
   more: <svg viewBox="0 0 24 24" {...stroke} strokeWidth="2.800" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
+  down: <svg viewBox="0 0 24 24" {...stroke} strokeWidth="2.4" aria-hidden="true"><path d="M12 4v11m0 0-4.500-4.500M12 15l4.500-4.500M5 20h14" /></svg>,
+  play: <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.200v13.600a.800.800 0 0 0 1.200.700l11-6.800a.800.800 0 0 0 0-1.400l-11-6.800a.800.800 0 0 0-1.200.700z" /></svg>,
   seen: <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#061b3d" /><path d="M6.800 12.400l3.400 3.400 7-7.400" fill="none" stroke="#25d366" strokeWidth="2.800" strokeLinecap="round" strokeLinejoin="round" /></svg>,
 };
 
@@ -104,10 +117,7 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
   const plans = plansOf(item, prices);
   const text = () => linkMessage(item, plans);
   /* The two links of a catalogue service, each with what it is for; a product with one link keeps the single row. */
-  const doors = item.contractUrl ? [
-    { key: "guide" as const, title: "Video y evaluación", hint: `Se envía primero. Al final le pide al cliente volver al chat y escribir «${CHAT_WORD}».`, url: item.url },
-    { key: "contract" as const, title: "Contrato directo", hint: `Se envía cuando escribe «${CHAT_WORD}». En el mismo teléfono, el asistente ya tiene su evaluación y lo acompaña hasta la firma.`, url: item.contractUrl },
-  ] : null;
+  const doors = linkDoors(item);
   const address = (url: string) => url.split("/").map((part, index) => index ? <span key={index}>/<wbr />{part}</span> : part);
   const details = Boolean(item.who || item.includes?.length);
   const once = paidAtOnce(plans), parts = plans?.length === 1 && !once && plans[0].ways?.length ? plans[0] : null;
@@ -123,7 +133,7 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
             <span className={s.price}>{plans.length > 1 && <small>desde</small>}{money(plans[0].dollars)}{plans.length === 1 && plans[0].per ? <sub>{plans[0].per}</sub> : null}</span>
           ) : plans === null ? <span className={s.pending} aria-label="Cargando el precio" /> : null}
         </div>
-        {(item.top || once) && <p className={s.tags}>{item.top && <span className={s.top}>Más pedido</span>}{once && <span className={s.once}>Pago único</span>}</p>}
+        {(item.top || once || item.closes) && <p className={s.tags}>{item.top && <span className={s.top}>Más pedido</span>}{item.closes && <span className={item.closes === "team" ? s.byCall : s.bySelf}>{CLOSES_LABEL[item.closes]}</span>}{once && <span className={s.once}>Pago único</span>}</p>}
         <p className={s.about}>{item.about}</p>
         {plans && plans.length > 1 && (
           <ul className={s.plans}>
@@ -152,14 +162,24 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
           </div>
         )}
       </div>
+      {item.film && <section className={s.film} aria-label={`Video de ${item.name}`}>
+        <a className={s.filmShot} href={item.film.path} target="_blank" rel="noopener noreferrer" aria-label={`Ver el video de ${item.name}`}><Image src={item.film.poster} alt="" width={184} height={104} />{Icon.play}</a>
+        <span><strong>Video del servicio</strong><small>{filmLength(item.film.seconds)} min · {item.film.megabytes} MB. El archivo, para enviarlo dentro del chat.{doors ? " Es el mismo video del link 1." : ""}</small></span>
+        <a className={s.url} href={item.film.path} target="_blank" rel="noopener noreferrer">{address(item.film.url)}</a>
+        <div className={s.acts}>
+          <Copy text={() => `https://${item.film!.url}`} label="Copiar link" icon={Icon.link} />
+          <a className={s.act} href={item.film.path} download={`ContyGo - ${item.name.replace(/[·\/\\:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim()}.mp4`}>{Icon.down}<span>Descargar</span></a>
+          <a className={s.act} href={item.film.path} target="_blank" rel="noopener noreferrer">{Icon.play}<span>Ver</span></a>
+        </div>
+      </section>}
       {doors ? <div className={s.doors}>
         {doors.map((door, index) => {
           const message = () => linkMessage(item, plans, door.key);
-          return <section className={s.door} key={door.key} data-contract={door.key === "contract" || undefined} aria-label={`${door.title} de ${item.name}`}>
+          return <section className={s.door} key={door.key} data-contract={door.main} aria-label={`${door.title} de ${item.name}`}>
             <header><b aria-hidden="true">{index + 1}</b><span><strong>{door.title}</strong><small>{door.hint}</small></span></header>
             <a className={s.url} href={`https://${door.url}`} target="_blank" rel="noopener noreferrer">{address(door.url)}</a>
             <div className={s.acts}>
-              <Copy kind={door.key === "contract" ? "main" : undefined} text={message} label="Copiar mensaje" icon={Icon.copy} />
+              <Copy kind={door.main ? "main" : undefined} text={message} label="Copiar mensaje" icon={Icon.copy} />
               <a className={`${s.act} ${s.wa}`} href={`https://wa.me/?text=${encodeURIComponent(message())}`} target="_blank" rel="noopener noreferrer">{Icon.whatsapp}<span>WhatsApp</span></a>
               <Copy text={() => `https://${door.url}`} label="Link" icon={Icon.link} />
             </div>
@@ -232,7 +252,7 @@ export default function LinksMenu() {
           <Image className={s.logo} src="/contygo/brand/logo-dark.png" alt="ContyGo" width={170} height={40} priority />
           <Brain3D className={s.hero} />
           <h1>Carta de servicios</h1>
-          <p>El precio, cómo se paga, los requisitos y los dos links de cada servicio, listos para enviar al cliente.</p>
+          <p>El precio, cómo se paga, los requisitos y los links de cada servicio, listos para enviar al cliente.</p>
           <span className={s.seen}>{Icon.seen}Precios al día</span>
         </div>
       </header>
@@ -258,12 +278,12 @@ export default function LinksMenu() {
           </button>
           <p className={s.rule}>Precios en dólares. Son los <b>honorarios de ContyGo</b>: las tasas del gobierno se pagan aparte.</p>
           {/* 09-12-2026 · How the two links of a service are used, the same in the two flows: an advisor's chat, or the bot's. */}
-          <section className={s.flow} aria-label="Cómo se usan los dos links de un servicio">
-            <h2>Así se usan los dos links <small>con un asesor o con el bot</small></h2>
+          <section className={s.flow} aria-label="Cómo se usan los links de un servicio">
+            <h2>Así se usan los links <small>con un asesor o con el bot</small></h2>
             <ol>
-              <li><b>1</b><span>Envía <strong>Video y evaluación</strong>.</span></li>
+              <li><b>1</b><span>Envía el <strong>Video</strong> en el chat, o el link <strong>Video y evaluación</strong>, que lo trae dentro.</span></li>
               <li><b>2</b><span>El cliente termina, vuelve al chat y escribe <strong>«{CHAT_WORD}»</strong>.</span></li>
-              <li><b>3</b><span>Envía <strong>Contrato directo</strong>: en el mismo teléfono, el asistente ya tiene su evaluación.</span></li>
+              <li><b>3</b><span>Si el servicio dice <strong>«{CLOSES_LABEL.self}»</strong>, envía <strong>Contrato directo</strong>. Si dice <strong>«{CLOSES_LABEL.team}»</strong> (Visa Juvenil), envía <strong>Llamada con el equipo</strong>: el contrato va después de la llamada.</span></li>
             </ol>
           </section>
           {!prices && late && <p className={s.wait} role="status"><b>Los precios no cargaron.</b>Revisa tu internet y recarga la página. Los links sí funcionan.</p>}
@@ -276,6 +296,12 @@ export default function LinksMenu() {
             </section>
           ))}
 
+          {!q && <section className={s.ads} id="anuncios" aria-label="Páginas para anuncios">
+            <h2>Páginas para anuncios <small>solo para la publicidad</small></h2>
+            <p>Una por servicio. No se envían en el chat y el bot no las usa.</p>
+            <ul>{adPages().map(page => <li key={page.key}><span><strong>{page.name}</strong><a className={s.url} href={`https://${page.url}`} target="_blank" rel="noopener noreferrer">{page.url.split("/").map((part, index) => index ? <span key={index}>/<wbr />{part}</span> : part)}</a></span><Copy text={() => `https://${page.url}`} label="Link" icon={Icon.link} /></li>)}</ul>
+          </section>}
+
           {!sections.length && <p className={s.none}><b>No hay un servicio con ese nombre.</b>Borra lo que escribiste para ver la carta completa.</p>}
 
           <footer className={s.foot}>
@@ -284,9 +310,12 @@ export default function LinksMenu() {
               <li>Los precios de los servicios se leen de la plataforma cada vez que abres esta página: <b>siempre son los de hoy</b>.</li>
               <li>Con cada precio va cómo se paga: «Pago único», o la cuota inicial y los pagos que siguen. También salen de la plataforma.</li>
               <li>El precio del Club es el que mostraba su página el {CLUB_SEEN_ON}; el de la asesoría con Henry lo indicó Henry el {SESSION_SET_ON}.</li>
-              <li>Cada servicio tiene <b>dos links</b>, y se usan igual con un asesor o con el bot. <b>1 · Video y evaluación</b> se envía primero: el cliente ve el video y responde las preguntas de su caso; al final, la página le pide volver al chat y escribir <b>«{CHAT_WORD}»</b>. <b>2 · Contrato directo</b> se envía cuando escribe «{CHAT_WORD}» (o de una vez, si ya decidió y no necesita el video).</li>
+              <li>Los links de un servicio se usan igual con un asesor o con el bot. <b>1 · Video y evaluación</b> se envía primero: el cliente ve el video y responde las preguntas de su caso; al final, la página le pide volver al chat y escribir <b>«{CHAT_WORD}»</b>. En un servicio <b>«{CLOSES_LABEL.self}»</b>, <b>2 · Contrato directo</b> se envía cuando escribe «{CHAT_WORD}» (o de una vez, si ya decidió y no necesita el video).</li>
+              <li><b>Visa Juvenil es «{CLOSES_LABEL.team}»</b>: se cierra siempre con una llamada del equipo. Cuando el cliente escribe «{CHAT_WORD}» se le envía <b>2 · Llamada con el equipo</b>, donde agenda su hora o pide que lo llamen ahora; <b>3 · Contrato</b> va solo después de esa llamada.</li>
+              <li><b>Video del servicio</b> es el video nuevo como archivo, en un tamaño que WhatsApp deja enviar (menos de 16 MB): «Descargar» lo guarda para adjuntarlo en el chat y «Copiar link» copia su dirección. Es el mismo video que trae el link 1.</li>
+              <li>Las <b>páginas para anuncios</b> (al final de la carta) son solo para la publicidad: no se envían en el chat. La única excepción es la de Visa Juvenil, que es su link de la llamada.</li>
               <li>El link de contrato reconoce al cliente si lo abre <b>en el mismo teléfono y desde la misma app</b> donde hizo su evaluación: lo saluda y pasa directo al contrato, sin preguntarle lo mismo. En otro teléfono o navegador le hace solo las preguntas que el contrato necesita.</li>
-              <li>«Copiar mensaje» copia el nombre, el precio, cómo se paga y ese link; «WhatsApp» abre el mismo mensaje para elegir el chat; «Link» copia solo el link. «Copiar toda la carta» copia todos los servicios con sus dos links y cómo se usan: sirve para dárselo al bot.</li>
+              <li>«Copiar mensaje» copia el nombre, el precio, cómo se paga y ese link; «WhatsApp» abre el mismo mensaje para elegir el chat; «Link» copia solo el link. «Copiar toda la carta» copia todos los servicios con cómo se cierra cada uno, su video, sus links y cómo se usan, sin las páginas de anuncios: sirve para dárselo al bot.</li>
               <li>«Copiar requisitos» copia lo que el cliente necesita para su contrato y lo que sube a la plataforma, con el pago de hoy. Una lista marcada «Borrador» todavía no la confirmó Henry.</li>
               <li>El asistente responde con lo que ContyGo tiene escrito de cada servicio; en la fila de un servicio, responde sobre ese servicio. Si no tiene un dato, lo dice: confírmalo antes de responder.</li>
               <li>Henry Orellana es consultor de inmigración registrado en Utah. <b>No es abogado</b> y no da asesoría legal.</li>

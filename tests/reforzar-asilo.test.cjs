@@ -81,7 +81,7 @@ test('asilo: audiencia preliminar → «¡Felicitaciones! Todavía tienes tiempo
   const turns = await walk([asylum.TRACK_FIELD, 'defensivo'], [asylum.SCOPE_FIELD, 'familiar'], [HEARING, date], [asylum.HEARING_FIELD, 'preliminar-1']);
   const done = turns.at(-1);
   assert.equal(done.complete, true);
-  assert.equal(done.message, '¡Felicitaciones! Todavía tienes tiempo de presentar tu reforzamiento de asilo: las pruebas se pueden entregar hasta 30 días antes de tu audiencia final. En el siguiente vídeo te mostramos cómo te acompañamos.');
+  assert.equal(done.message, '¡Felicitaciones! Todavía tienes tiempo de presentar tu reforzamiento de asilo: las pruebas se pueden entregar hasta 30 días antes de tu audiencia final.');
   assert.deepEqual([done.asylum.kind, done.asylum.advisor, done.asylum.appeal, done.asylum.scope], ['time', false, false, 'familiar']);
   assert.equal(done.eligible, true);
   assert.deepEqual(evaluated(), [{ questionId: HEARING, value: date }], 'las respuestas «asilo.» no salen de la landing');
@@ -94,7 +94,7 @@ test('asilo: mérito final con tiempo → el agente dice hasta qué día; a 30 d
   const far = ymd(120);
   const time = (await walk([asylum.TRACK_FIELD, 'defensivo'], [asylum.SCOPE_FIELD, 'personal'], [HEARING, far], [asylum.HEARING_FIELD, 'merito'])).at(-1);
   assert.equal(time.asylum.deadline, asylum.courtDeadline(far));
-  assert.match(time.message, new RegExp(`^¡Felicitaciones! Todavía tienes tiempo de presentar tu reforzamiento de asilo: las pruebas se pueden entregar hasta 30 días antes de tu audiencia final, es decir, hasta el ${dayLabel(time.asylum.deadline)}\\. En el siguiente vídeo`));
+  assert.match(time.message, new RegExp(`^¡Felicitaciones! Todavía tienes tiempo de presentar tu reforzamiento de asilo: las pruebas se pueden entregar hasta 30 días antes de tu audiencia final, es decir, hasta el ${dayLabel(time.asylum.deadline)}\\.$`));
   const near = ymd(20);
   const late = (await walk([asylum.TRACK_FIELD, 'defensivo'], [asylum.SCOPE_FIELD, 'personal'], [HEARING, near], [asylum.HEARING_FIELD, 'merito'])).at(-1);
   assert.equal(late.eligible, true, 'contygo lo aceptaría: la regla de los 30 días la pone la evaluación');
@@ -186,7 +186,7 @@ test('plazos: corte 30 días (si cae en fin de semana, el lunes); USCIS 14; el �
   assert.equal(flow('2026-10-20', '2026-10-10', 'preliminar-1'), 'time', 'una preliminar siempre deja tiempo para la final');
 });
 
-test('cierre del segundo vídeo: va de la mano con el plazo que dijo el agente', () => {
+test('el cierre va de la mano con el plazo que dijo el agente, sin vídeo delante', () => {
   const closing = require('../components/contygo/juvenil/closingSpeech.ts');
   const variant = outcome => closing.closingVariant('reforzar-asilo', null, outcome);
   assert.equal(variant({ kind: 'time', advisor: false, appeal: false }), 'asilo-tiempo');
@@ -203,7 +203,7 @@ test('cierre del segundo vídeo: va de la mano con el plazo que dijo el agente',
   for (const back of ['asilo-sinfecha', 'asilo-pronto']) assert.equal(closing.closingToChat('reforzar-asilo', back), true, 'su asesor sigue con ella en el chat');
   for (const person of ['asilo-apelacion', 'asilo-asesor']) assert.equal(closing.closingToChat('reforzar-asilo', person), false, 'plazo vencido: conserva el botón a una persona');
   const media = require('../lib/contygo-rebuild-media.ts');
-  assert.deepEqual([media.getRebuildPlatformFilm('reforzar-asilo').src, media.getRebuildPlatformFilm('reforzar-asilo').provisional], [require('../lib/contygo-video2.ts').TECH_PLATFORM_FILMS['reforzar-asilo'].src, undefined]); // el vídeo 2 técnico (26-10-2026)
+  assert.deepEqual([media.getRebuildPlatformFilm('reforzar-asilo').src, media.getRebuildPlatformFilm('reforzar-asilo').provisional], [null, undefined]); // 14-12-2026: un vídeo por servicio, sin segundo
   assert.match(closing.closingScript('', 'reforzar-asilo', 'asilo-apelacion'), /audiencia final está muy cerca.*te acompañamos en la apelación.*Toca Hablar con un asesor/);
   assert.equal(closing.closingVariant('i-485', { status: 'current', previo: false }, { kind: 'late', advisor: true, appeal: true }), 'current', 'Ajuste no cambia');
   const messages = require('../lib/contygo-api/messages.ts');

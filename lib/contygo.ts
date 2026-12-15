@@ -27,6 +27,16 @@ export function getServiceContractUrl(serviceId: string): string | null {
   return service && !service.hidden && !isBookedWithHenry(service.id) ? `/contrato/${service.legacySlug ?? service.slug}` : null;
 }
 
+/**
+ * The service's OWN PAGE (/empieza/<servicio>, 14-12-2026): Henry, a short video and the two ways on — the call with the
+ * team, and «Hazlo tú mismo» where the service allows it. It is the landing of its ads and the link «con llamada» of
+ * /links. None for a hidden service, nor for the one that is booked with Henry.
+ */
+export function getServiceOwnPageUrl(serviceId: string): string | null {
+  const service = CONTYGO_SERVICES.find(item => item.id === serviceId);
+  return service && !service.hidden && !isBookedWithHenry(service.id) ? `/empieza/${service.legacySlug ?? service.slug}` : null;
+}
+
 /** Public detail page: ContyGo handles account, plan, signature and payment. */
 export function getContygoServiceUrl(serviceId: string): string | null {
   const service = CONTYGO_SERVICES.find((item) => item.id === serviceId);

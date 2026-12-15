@@ -9,7 +9,7 @@ import { VISIBLE_SERVICES, serviceVariants, type ContygoService } from "@/lib/co
 import { text } from "@/lib/contygo-api/checkout";
 import { formatMoney, paymentLabel, paymentOptionsOf, planPayments } from "@/lib/contygo-api/payment-options";
 import type { CatalogPlan, CatalogService } from "@/lib/contygo-api/types";
-import { LINK_SECTIONS, payLine, type LinkPlan } from "@/lib/contygo-links";
+import { LINK_SECTIONS, filmLine, payLine, type LinkPlan } from "@/lib/contygo-links";
 import { requirementsText } from "@/lib/contygo-requisitos";
 import { GENERAL_FACTS, SERVICE_FACTS } from "./service-faq";
 import { CHAT_WORD } from "@/lib/contygo-api/messages";
@@ -28,6 +28,11 @@ const items = LINK_SECTIONS.flatMap(section => section.items);
 const linkOf = (serviceId: string) => items.find(item => item.key === serviceId)?.url ?? null;
 /** The service's second link (09-12-2026): straight to its contract, with the assistant that fills it. */
 const contractLinkOf = (serviceId: string) => items.find(item => item.key === serviceId)?.contractUrl ?? null;
+/** How the service is closed (14-12-2026), with the call link where the team closes. Never the page of its ads: «mas no
+ *  los de los ADS». */
+const ownLinkOf = (serviceId: string) => { const item = items.find(entry => entry.key === serviceId); return !item?.closes ? null : item.closes === "team" && item.ownUrl ? `Se cierra siempre con una llamada del equipo. Link de la llamada (se envía en vez del contrato): https://${item.ownUrl}` : "El cliente puede hacer el contrato él mismo."; };
+/** The service's film as a file to send inside a chat (14-12-2026). */
+const filmLinkOf = (serviceId: string) => { const item = items.find(entry => entry.key === serviceId); return item ? filmLine(item) : null; };
 
 /** One live package as a line: its price and every way to pay it that the platform offers. */
 function planLine(plan: CatalogPlan) {
@@ -83,6 +88,8 @@ function serviceSheet(service: ContygoService, remotes: CatalogService[], juveni
     ...sheets,
     ...(link ? [`Link para el cliente: https://${link}`] : []),
     ...(contractLinkOf(service.id) ? [`Link directo al contrato: https://${contractLinkOf(service.id)}`] : []),
+    ...(ownLinkOf(service.id) ? [ownLinkOf(service.id)!] : []),
+    ...(filmLinkOf(service.id) ? [filmLinkOf(service.id)!] : []),
     ...(facts.length ? [`Hechos comprobados:\n${list(facts)}`] : []),
     ...(requirements?.confirmed ? [`Requisitos que el equipo envía al cliente (los dictó Henry; el arancel es una tasa del gobierno, aparte de los honorarios):\n${requirementsText(requirements, payLine(live, requirements.payNote)).replace(/\*/g, "")}`] : []),
     ...(asks.length ? [`Preguntas con las que la plataforma revisa el caso antes del contrato (son sus requisitos):\n${list(Array.from(new Set(asks)))}`] : []),
@@ -94,7 +101,10 @@ function serviceSheet(service: ContygoService, remotes: CatalogService[], juveni
 
 /* 09-12-2026 · The two links follow one flow, the same with an advisor or with the bot of the social networks (the owner:
    «de ahí sacará la información tanto el bot como el asesor»). */
-const ABOUT_LINKS = `- Cada servicio tiene dos links, y se usan igual con un asesor o con el bot de las redes sociales. Primero se envía el «link para el cliente» (vídeo y evaluación): abre la guía del servicio, con su vídeo y las preguntas para revisar el caso. Al terminar, la página ya no ofrece el contrato: le dice al cliente que sus respuestas quedaron guardadas y le pide volver al chat donde recibió el link y escribir «${CHAT_WORD}». Cuando el cliente escribe «${CHAT_WORD}», se le envía el «link directo al contrato»: abre la asistente que hace el contrato con el cliente, ya en ese servicio, desde el celular. Si el cliente lo abre en el mismo teléfono y desde la misma app donde hizo su evaluación, la asistente lo reconoce (lo saluda de nuevo y no le repite las preguntas: pasa directo al contrato); en otro teléfono o navegador le hace solo las preguntas que el contrato necesita. A quien ya decidió y no necesita el vídeo se le puede enviar de una vez el link de contrato.`;
+const ABOUT_LINKS = `- Cada servicio tiene dos links, y se usan igual con un asesor o con el bot de las redes sociales. Primero se envía el «link para el cliente» (vídeo y evaluación): abre la guía del servicio, con su vídeo y las preguntas para revisar el caso. Al terminar, la página ya no ofrece el contrato: le dice al cliente que sus respuestas quedaron guardadas y le pide volver al chat donde recibió el link y escribir «${CHAT_WORD}». Cuando el cliente escribe «${CHAT_WORD}», se le envía el «link directo al contrato»: abre la asistente que hace el contrato con el cliente, ya en ese servicio, desde el celular. Si el cliente lo abre en el mismo teléfono y desde la misma app donde hizo su evaluación, la asistente lo reconoce (lo saluda de nuevo y no le repite las preguntas: pasa directo al contrato); en otro teléfono o navegador le hace solo las preguntas que el contrato necesita. A quien ya decidió y no necesita el vídeo se le puede enviar de una vez el link de contrato.
+- Visa Juvenil es la excepción (14-12-2026): es el servicio de ticket alto y se cierra SIEMPRE con una llamada del equipo. Cuando su cliente escribe «${CHAT_WORD}» no se le envía el contrato: se le envía el link «Llamada con el equipo» (su página propia), donde agenda su llamada o pide que lo llamen ahora; el link de contrato va solo después de esa llamada. En los demás servicios el cliente puede hacer el contrato él mismo.
+- El vídeo de cada servicio (uno solo por servicio; ya no hay segundo vídeo) también está como archivo para enviarlo dentro del chat: en /links, «Video del servicio» tiene «Descargar» y «Copiar link». Pesa menos de 16 MB, que es lo que WhatsApp deja enviar. Es el mismo vídeo que trae el link de vídeo y evaluación.
+- Las páginas de anuncios (landing.contygo.app/empieza/<servicio>) son solo para la publicidad: no se envían en el chat. La única que se envía es la de Visa Juvenil, porque es su link de la llamada.`;
 const extras = () => items.filter(item => !item.slug).map(item =>
   `- ${item.name}: ${item.about}${item.plans ? ` Precio (${item.priceFrom ?? "el de su página"}): ${item.plans.map(plan => `${plan.name} $${plan.dollars}${plan.per ?? ""}`).join(", ")}.` : ""} Link: https://${item.url}`);
 /** A service in one line, for when the question is about another one: enough to point to it, with its «desde». */
@@ -195,5 +205,5 @@ export function localTeamReply(question: string, remotes: CatalogService[], focu
   const plans = (remote?.plans ?? []).filter(plan => plan.priceCents > 0).map(plan => `${text(plan.name)} ${formatMoney(plan.priceCents)}`);
   const price = plans.length ? ` Honorarios de ContyGo: ${plans.join(", ")}; las tasas del gobierno se pagan aparte.` : "";
   const link = linkOf(service.id);
-  return { reply: `${service.name}: ${service.description} Es para: ${service.audience}${price}${link ? `\nLink para el cliente: https://${link}` : ""}${contractLinkOf(service.id) ? `\nLink directo al contrato: https://${contractLinkOf(service.id)}` : ""}`, covered: true, serviceIds: [service.id] };
+  return { reply: `${service.name}: ${service.description} Es para: ${service.audience}${price}${link ? `\nLink para el cliente: https://${link}` : ""}${contractLinkOf(service.id) ? `\nLink directo al contrato: https://${contractLinkOf(service.id)}` : ""}${ownLinkOf(service.id) ? `\n${ownLinkOf(service.id)}` : ""}${filmLinkOf(service.id) ? `\n${filmLinkOf(service.id)}` : ""}`, covered: true, serviceIds: [service.id] };
 }

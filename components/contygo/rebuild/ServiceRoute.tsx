@@ -77,9 +77,9 @@ export default function ServiceRoute({ serviceName, art, family, filmSeconds, fi
   const stages: Stage[] = [
     ...(filmSeconds ? [{ key: "film", title: "Orientación", text: `Vídeo de ${minutes(filmSeconds)}`, seconds: filmSeconds, icon: "film" as const }] : []),
     { key: "case", title: lottery ? "Elegibilidad" : "Evaluación", text: lottery ? "País, estudios y familia" : "Tu caso, por voz o texto", seconds: 120, icon: "check" },
-    lottery
-      ? { key: "process", title: "Inscripción", text: "El formulario oficial", seconds: processSeconds, icon: "plan" }
-      : { key: "process", title: "Propuesta", text: "Plan, honorarios y pagos", seconds: processSeconds, icon: "plan" },
+    // 14-12-2026 · One film per service: without a second film (processSeconds 0) the route is the film and the evaluation.
+    ...(lottery ? [{ key: "process", title: "Inscripción", text: "El formulario oficial", seconds: processSeconds, icon: "plan" as const }]
+      : processSeconds ? [{ key: "process", title: "Propuesta", text: "Plan, honorarios y pagos", seconds: processSeconds, icon: "plan" as const }] : []),
     // 09-12-2026 · Links separados: this link is the video and its evaluation; the contract is another link, so the route
     // no longer ends in «Contrato». Only the lottery keeps its last stop.
     ...(lottery ? [{ key: "contract", title: "Tu camino", text: "Gratis o con ContyGo", seconds: 60, icon: "route" as const }] : []),

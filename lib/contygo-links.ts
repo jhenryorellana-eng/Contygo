@@ -17,6 +17,8 @@ import { REQUIREMENTS, type Requirements } from "@/lib/contygo-requisitos";
 import { isBookedWithHenry } from "@/lib/contygo-citas";
 import { getRebuildServiceFilm } from "@/lib/contygo-rebuild-media";
 import { CHAT_WORD } from "@/lib/contygo-api/messages";
+import { closesWithTeam } from "@/lib/contygo-llamadas";
+import { chatFilm } from "@/lib/contygo-video3";
 
 export const LINKS_HOST = "landing.contygo.app";
 /** The day the Club's prices were read on club.contygo.app. */
@@ -37,6 +39,19 @@ export type LinkItem = {
   contractUrl?: string;
   /** The line before the contract link in the message for the client. */
   contractSay?: string;
+  /** The service's film as a FILE to send inside a chat (14-12-2026: «para que el bot tenga la capacidad de sacar los
+   *  videos de ahí»): `url` is its public address (landing.contygo.app/video/permiso.mp4), `path` the same on this site. */
+  film?: { url: string; path: string; poster: string; seconds: number; megabytes: number };
+  /** The service's OWN PAGE (landing.contygo.app/empieza/permiso, 14-12-2026: «cada servicio debe de tener su link
+   *  personal… todo esto debe de estar en la sección de links»): Henry, a short video and the ways on. It is the page of
+   *  its ADS: the bot takes the films and the contract links from /links, «mas no los de los ADS» — so it is listed
+   *  apart (adPages) and never in what the bot copies, except as the call link of the service the team closes. */
+  ownUrl?: string;
+  /** The line before the own page's link in the message for the client. */
+  ownSay?: string;
+  /** Who closes it: `team` = always with a call of the team (Visa Juvenil, the high-ticket one); `self` = the client can
+   *  make the contract alone with the assistant, and a call is optional. */
+  closes?: "team" | "self";
   /** The line after the guide's link, for a service with a contract link: come back to this chat and write «Listo». */
   back?: string;
   art: string;
@@ -71,13 +86,21 @@ export const LINK_BACK = `Cuando termines, vuelve a este chat y escribe *${CHAT_
  *  evaluation; it promises nothing about that (another browser asks the contract's questions again), and it reads well
  *  too for who already decided and skipped the video. */
 const CONTRACT = "Haz tu contrato aquí, en este mismo teléfono. La asistente te acompaña paso a paso hasta la firma:";
-/** How the two links are used, for whoever sends them: an advisor, or the bot (pasted into what it knows). */
+/** The own page of a service the client can do alone, and of the one that is closed with a call. */
+const OWN_SELF = "Conoce el servicio aquí. Puedes hacer tu contrato tú mismo o agendar una llamada con nuestro equipo:";
+const OWN_TEAM = "Agenda tu llamada con nuestro equipo, o pide que te llamemos ahora, aquí:";
+/** The two kinds of service, as the card names them on each row. */
+export const CLOSES_LABEL = { team: "Con llamada", self: "Lo hace él mismo" } as const;
+/** How the links are used, for whoever sends them: an advisor, or the bot (pasted into what it knows). */
 export const LINKS_FLOW = [
-  "Cómo se usan los dos links de un servicio (igual con un asesor o con el bot):",
-  "1. Se envía el link «Video y evaluación»: el cliente ve el video y responde las preguntas de su caso.",
+  "Cómo se usan los links de un servicio (igual con un asesor o con el bot):",
+  "1. Se envía el video del servicio dentro del chat (el archivo «Video») o el link «Video y evaluación», que trae ese mismo video y después las preguntas de su caso. Si el video ya se envió en el chat, se envía igual el link «Video y evaluación»: en la página el cliente puede saltar el video y pasar a las preguntas.",
   `2. Al terminar, la página le pide volver a este chat y escribir «${CHAT_WORD}».`,
-  `3. Cuando el cliente escribe «${CHAT_WORD}», se le envía el link «Contrato directo» del mismo servicio. Si lo abre en el mismo teléfono y desde este mismo chat, la asistente reconoce su evaluación y pasa directo al contrato; si no, le hace solo las preguntas que el contrato necesita.`,
-  "A quien ya decidió y no necesita el video se le puede enviar de una vez el link «Contrato directo».",
+  `3. Cuando el cliente escribe «${CHAT_WORD}», el siguiente link depende del servicio:`,
+  `   - Servicio «${CLOSES_LABEL.self}» (todos menos Visa Juvenil): se le envía el link «Contrato directo» del mismo servicio. Si lo abre en el mismo teléfono y desde este mismo chat, la asistente reconoce su evaluación y pasa directo al contrato; si no, le hace solo las preguntas que el contrato necesita.`,
+  `   - Servicio «${CLOSES_LABEL.team}» (Visa Juvenil): se le envía el link «Llamada con el equipo». Ahí agenda su llamada o pide que lo llamen ahora. El link «Contrato» se envía solo después de esa llamada, cuando el asesor ya cerró con el cliente.`,
+  `A quien ya decidió y no necesita el video se le puede enviar de una vez el link «Contrato directo», solo en los servicios «${CLOSES_LABEL.self}».`,
+  "Las páginas de anuncios (landing.contygo.app/empieza/…) son solo para la publicidad: no se envían en el chat y el bot no las usa. La única que se envía es la de Visa Juvenil, porque es su link «Llamada con el equipo».",
   "Lo que tiene un solo link (por ejemplo, la Preparación de Audiencia, que se reserva con Henry) se envía tal cual.",
 ].join("\n");
 /** Preparación de Audiencia (08-12-2026): no contract — its link opens the two hearings, and from there Henry's calendar. */
@@ -90,8 +113,11 @@ const service = (id: string, path: string, art: string, name: string, about: str
   const found = CONTYGO_SERVICES.find(item => item.id === id);
   if (!found) throw new Error(`contygo-links: no service «${id}» in the catalogue`);
   const booked = isBookedWithHenry(id);
+  const film = chatFilm(id);
   return { key: id, name, url: `${LINKS_HOST}/${path}`, art, about, slug: found.slug, top: TOP_IDS.has(id), say: booked ? BOOK : getRebuildServiceFilm(id).src ? GUIDE : GUIDE_NO_FILM,
-    ...(booked ? {} : { contractUrl: `${LINKS_HOST}/contrato/${path}`, contractSay: CONTRACT, back: LINK_BACK }),
+    ...(film ? { film: { url: `${LINKS_HOST}/video/${path}.mp4`, path: `/video/${path}.mp4`, poster: film.poster, seconds: film.seconds, megabytes: film.megabytes } } : {}),
+    ...(booked ? {} : { contractUrl: `${LINKS_HOST}/contrato/${path}`, contractSay: CONTRACT, back: LINK_BACK,
+      ownUrl: `${LINKS_HOST}/empieza/${path}`, ownSay: closesWithTeam(id) ? OWN_TEAM : OWN_SELF, closes: closesWithTeam(id) ? "team" as const : "self" as const }),
     who: found.audience, includes: found.includes, mind: found.exclusions, requirements: REQUIREMENTS[id] };
 };
 
@@ -139,10 +165,32 @@ export const waysLine = (plan: LinkPlan) => (plan.ways ?? []).map(way => lower(w
 /** Every package is paid at once, and the platform says so (no published way = not known, not «one payment»). */
 export const paidAtOnce = (plans: LinkPlan[] | null | undefined) => Boolean(plans?.length && plans.every(plan => plan.ways?.length && plan.ways.every(way => way.single)));
 
-/** «Copiar mensaje»: the name, the price with how it is paid, and the link — the guide's, or the contract's (`to`). */
-export function linkMessage(item: LinkItem, plans: LinkPlan[] | null | undefined, to: "guide" | "contract" = "guide") {
-  const contract = to === "contract" && item.contractUrl;
-  const head = `*${clean(item.name)}*\n`, tail = contract ? `${item.contractSay}\nhttps://${item.contractUrl}` : `${item.say}\nhttps://${item.url}${item.back ? `\n${item.back}` : ""}`;
+/** «3:01»: how long a film is. */
+export const filmLength = (seconds: number) => `${Math.floor(Math.round(seconds) / 60)}:${String(Math.round(seconds) % 60).padStart(2, "0")}`;
+/** The film as a file, in one line: «Video (archivo para enviar en el chat · 3:01 · 14.5 MB): https://…». */
+export const filmLine = (item: LinkItem) => item.film ? `Video (archivo para enviar en el chat · ${filmLength(item.film.seconds)} · ${item.film.megabytes} MB): https://${item.film.url}` : null;
+/** The pages for the ADS, one per service, apart from what is sent in a chat (the owner: the bot takes the films and
+ *  the contract links, «mas no los de los ADS»). */
+export const adPages = () => LINK_SECTIONS.flatMap(section => section.items).filter(item => item.ownUrl).map(item => ({ key: item.key, name: item.name, url: item.ownUrl!, closes: item.closes! }));
+
+/** The links of a catalogue service, in the order they are sent, each with what it is for. `main`: the one that is sent
+ *  when the client writes «Listo» — the contract where the client can do it alone, the call where the team closes.
+ *  `null`: a product with one link. */
+export type LinkDoor = { key: "guide" | "contract" | "own"; title: string; hint: string; url: string; main?: true };
+export function linkDoors(item: LinkItem): LinkDoor[] | null {
+  if (!item.contractUrl) return null;
+  const guide: LinkDoor = { key: "guide", title: "Video y evaluación", hint: `Se envía primero. Al final le pide al cliente volver al chat y escribir «${CHAT_WORD}».`, url: item.url };
+  if (item.closes === "team" && item.ownUrl) return [guide,
+    { key: "own", title: "Llamada con el equipo", hint: `Se envía cuando escribe «${CHAT_WORD}». Este servicio se cierra siempre con una llamada: ahí el cliente agenda su hora o pide que lo llamen ahora.`, url: item.ownUrl, main: true },
+    { key: "contract", title: "Contrato", hint: "Solo después de la llamada, cuando el asesor ya cerró con el cliente. El asistente lo acompaña hasta la firma.", url: item.contractUrl }];
+  return [guide,
+    { key: "contract", title: "Contrato directo", hint: `Se envía cuando escribe «${CHAT_WORD}». En el mismo teléfono, el asistente ya tiene su evaluación y lo acompaña hasta la firma.`, url: item.contractUrl, main: true }];
+}
+
+/** «Copiar mensaje»: the name, the price with how it is paid, and the link — the guide's, the contract's or the own page's (`to`). */
+export function linkMessage(item: LinkItem, plans: LinkPlan[] | null | undefined, to: "guide" | "contract" | "own" = "guide") {
+  const contract = to === "contract" && item.contractUrl, own = to === "own" && item.ownUrl;
+  const head = `*${clean(item.name)}*\n`, tail = contract ? `${item.contractSay}\nhttps://${item.contractUrl}` : own ? `${item.ownSay}\nhttps://${item.ownUrl}` : `${item.say}\nhttps://${item.url}${item.back ? `\n${item.back}` : ""}`;
   if (!plans?.length) return head + tail;
   if (plans.length > 1) return `${head}Precio: desde ${amount(plans[0])} (${each(plans)})${paidAtOnce(plans) ? ". Pago único" : ""}\n${tail}`;
   const [plan] = plans, ways = plan.ways ?? [];
@@ -150,9 +198,12 @@ export function linkMessage(item: LinkItem, plans: LinkPlan[] | null | undefined
   return `${head}Precio: ${amount(plan)}${pay}\n${tail}`;
 }
 
-/** A service in «Copiar toda la carta»: with its two links, each named, when it has a contract link. */
+/** A service in «Copiar toda la carta» (what the bot is given): how it is closed, its film as a file and its links, each
+ *  named as on its row, in the order they are sent. Never the page of its ads. */
 export function linkLine(item: LinkItem, plans: LinkPlan[] | null | undefined) {
-  const links = item.contractUrl ? `Video y evaluación: https://${item.url}\nContrato directo: https://${item.contractUrl}` : `https://${item.url}`;
+  const doors = linkDoors(item);
+  const film = filmLine(item);
+  const links = doors ? `${item.closes ? `Cierre: ${lower(CLOSES_LABEL[item.closes])}\n` : ""}${film ? `${film}\n` : ""}${doors.map(door => `${door.title}: https://${door.url}`).join("\n")}` : `${film ? `${film}\n` : ""}https://${item.url}`;
   if (!plans?.length) return `${clean(item.name)}\n${links}`;
   const one = plans.length === 1 ? plans[0] : null;
   const pay = paidAtOnce(plans) ? " (pago único)" : one?.ways?.length ? ` (${one.ways.length > 1 ? "formas de pago" : "en partes"}: ${waysLine(one)})` : "";

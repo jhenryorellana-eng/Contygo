@@ -1,13 +1,15 @@
 "use client";
 
 /* La ventana de la Preparación de Audiencia en la página principal (08-12-2026). Ocupa el lugar de la guía del servicio
-   (ServiceCinemaDialog) solo para este: ni vídeo, ni preguntas, ni contrato. Una pregunta, las dos audiencias y, al
+   (ServiceCinemaDialog) solo para este: ni preguntas, ni contrato. Su vídeo, para quien quiera verlo (HearingFilm,
+   14-12-2026), una pregunta, las dos audiencias y, al
    tocar una, la agenda de Henry en Citas (HearingChooser). Se abre desde la tarjeta que se tocó, como las guías; en el
    celular es una hoja que sube desde abajo. Llega aquí la tarjeta del servicio, el cierre de la página, su link
    directo (/preparacion-de-audiencia, /audiencia) y «Ver el servicio completo» del asistente. */
 import { useEffect, useRef } from "react";
 import { HEARING_ASK } from "@/lib/contygo-citas";
 import HearingChooser from "./HearingChooser";
+import HearingFilm from "./HearingFilm";
 import s from "./HearingDialog.module.css";
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -64,7 +66,7 @@ export default function HearingDialog({ origin, onClose }: { origin?: Rect | nul
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
         </button>
       </header>
-      <div className={s.body}><HearingChooser medium="audiencia" /></div>
+      <div className={s.body}><HearingFilm /><HearingChooser medium="audiencia" /></div>
     </div>
   </dialog>;
 }

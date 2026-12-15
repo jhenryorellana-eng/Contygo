@@ -207,6 +207,18 @@ http.createServer((req, res) => {
       const missing = questions.filter(q => !body.answers.some(a => a.questionId === q.id)).map(q => q.id);
       return send(200, { eligible: bad.length === 0 && missing.length === 0, missingQuestionIds: missing, disqualifiedQuestionIds: bad, disqualified, notices: [], anchorYmd: null, anchorWaived: false, allowedPlanIds: allowedPlans(body.answers) });
     }
+    // El horario del equipo (landing de ADS, 14-12-2026): de lunes a sábado, de 9:00 a 18:00 de Utah (UTC-7 en invierno).
+    if (req.method === 'GET' && url === '/team-availability') {
+      const windows = [], now = Date.now(), HOUR = 3600e3, UTAH = 7 * HOUR;
+      for (let day = 0; day < 9; day++) {
+        const local = new Date(now - UTAH + day * 24 * HOUR), midnight = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) + UTAH;
+        if (new Date(midnight - UTAH).getUTCDay() !== 0) windows.push({ startUtc: new Date(midnight + 9 * HOUR).toISOString(), endUtc: new Date(midnight + 18 * HOUR).toISOString() });
+      }
+      const open = windows.find(w => Date.parse(w.startUtc) <= now && now < Date.parse(w.endUtc)), next = windows.find(w => Date.parse(w.startUtc) > now);
+      return send(200, { timezone: 'America/Denver', openNow: Boolean(open), nextOpeningAt: open ? null : next?.startUtc ?? null, windows: windows.filter(w => Date.parse(w.endUtc) > now) });
+    }
+    // «Necesito una persona»: la tarjeta pasaría a «Atención humana». Aquí solo se anota en la consola.
+    if (req.method === 'POST' && url === '/handoffs') { console.log(`[simulado] aviso al puesto · ${body.urgency} · ${body.reason} · ${body.summary}`); return send(200, { ok: true }); }
     if (req.method === 'PUT' && url.startsWith('/leads/')) return send(201, { leadId: '9b0e0000-0000-4000-8000-000000000001', created: true, linked: false, status: 'open', contactedAt: null, warnings: [] });
     if (req.method === 'POST' && url === '/contracts') {
       const email = String(body.client?.email ?? '');

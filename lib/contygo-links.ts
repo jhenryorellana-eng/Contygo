@@ -187,15 +187,12 @@ export function linkDoors(item: LinkItem): LinkDoor[] | null {
     { key: "contract", title: "Contrato directo", hint: `Se envía cuando escribe «${CHAT_WORD}». En el mismo teléfono, el asistente ya tiene su evaluación y lo acompaña hasta la firma.`, url: item.contractUrl, main: true }];
 }
 
-/** «Copiar mensaje»: the name, the price with how it is paid, and the link — the guide's, the contract's or the own page's (`to`). */
-export function linkMessage(item: LinkItem, plans: LinkPlan[] | null | undefined, to: "guide" | "contract" | "own" = "guide") {
+/** «Copiar mensaje»: what goes to the client — the name and the link (the guide's, the contract's or the own page's, `to`).
+ *  Never the price or how it is paid (the owner, 18-12-2026: the costs stay on the page, for the staff only). */
+export function linkMessage(item: LinkItem, to: "guide" | "contract" | "own" = "guide") {
   const contract = to === "contract" && item.contractUrl, own = to === "own" && item.ownUrl;
-  const head = `*${clean(item.name)}*\n`, tail = contract ? `${item.contractSay}\nhttps://${item.contractUrl}` : own ? `${item.ownSay}\nhttps://${item.ownUrl}` : `${item.say}\nhttps://${item.url}${item.back ? `\n${item.back}` : ""}`;
-  if (!plans?.length) return head + tail;
-  if (plans.length > 1) return `${head}Precio: desde ${amount(plans[0])} (${each(plans)})${paidAtOnce(plans) ? ". Pago único" : ""}\n${tail}`;
-  const [plan] = plans, ways = plan.ways ?? [];
-  const pay = !ways.length ? "" : paidAtOnce(plans) ? " (pago único)" : ways.length === 1 ? `\nSe puede pagar en partes: ${waysLine(plan)}` : `\nFormas de pago: ${waysLine(plan)}`;
-  return `${head}Precio: ${amount(plan)}${pay}\n${tail}`;
+  const tail = contract ? `${item.contractSay}\nhttps://${item.contractUrl}` : own ? `${item.ownSay}\nhttps://${item.ownUrl}` : `${item.say}\nhttps://${item.url}${item.back ? `\n${item.back}` : ""}`;
+  return `*${clean(item.name)}*\n${tail}`;
 }
 
 /** A service in «Copiar toda la carta» (what the bot is given): how it is closed, its film as a file and its links, each

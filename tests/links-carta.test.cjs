@@ -96,20 +96,18 @@ test('las formas de pago salen de las filas de la plataforma: las del paquete y 
   assert.deepEqual(planPayments({ ...plan, paymentOptions: [], pricingRules: [] }, () => ''), { ways: [], people: [] });
 });
 
-test('el mensaje y la carta dicen cómo se paga: pago único, en partes o las formas publicadas', () => {
+test('el mensaje para el cliente no lleva costos; la carta del equipo dice cómo se paga', () => {
   const item = items.find(entry => entry.key === 'apelacion');
   // El primer link termina pidiendo volver al chat a escribir «Listo» (09-12-2026): ahí se envía el segundo.
-  assert.equal(linkMessage(item, ONCE), '*Apelación (BIA)*\nPrecio: $700 (pago único)\nMira el video y responde las preguntas de tu caso aquí:\nhttps://landing.contygo.app/apelacion\nCuando termines, vuelve a este chat y escribe *Listo*.');
+  // Sin precio ni formas de pago (el dueño, 18-12-2026): los costos quedan en la página, solo para el personal.
+  assert.equal(linkMessage(item), '*Apelación (BIA)*\nMira el video y responde las preguntas de tu caso aquí:\nhttps://landing.contygo.app/apelacion\nCuando termines, vuelve a este chat y escribe *Listo*.');
   // El segundo link (09-12-2026): el mismo mensaje, pero directo al contrato de ese servicio, en el mismo teléfono.
-  assert.equal(linkMessage(item, ONCE, 'contract'), '*Apelación (BIA)*\nPrecio: $700 (pago único)\nHaz tu contrato aquí, en este mismo teléfono. La asistente te acompaña paso a paso hasta la firma:\nhttps://landing.contygo.app/contrato/apelacion');
-  assert.match(linkMessage(item, PARTS), /Precio: \$3,500\nSe puede pagar en partes: cuota inicial \$500, luego 12 pagos mensuales de \$250\n/);
-  assert.match(linkMessage(item, TWO), /Precio: \$600\nFormas de pago: cuota inicial \$300, luego 1 pago mensual de \$300; o pago único de \$600\n/);
-  assert.match(linkMessage(item, PACKS), /Precio: desde \$100 \(Individual \$100, Familiar \$150\)\. Pago único\n/);
-  // Sin formas publicadas (una API antigua) no se afirma nada del pago; sin precio, tampoco hay precio.
-  assert.match(linkMessage(item, [{ name: 'Estándar', dollars: 150 }]), /Precio: \$150\nMira el video/);
-  assert.doesNotMatch(linkMessage(item, null), /Precio|\$/);
+  assert.equal(linkMessage(item, 'contract'), '*Apelación (BIA)*\nHaz tu contrato aquí, en este mismo teléfono. La asistente te acompaña paso a paso hasta la firma:\nhttps://landing.contygo.app/contrato/apelacion');
+  // Ningún mensaje de ningún servicio o producto, por ninguno de sus links, nombra dinero.
+  for (const entry of items) for (const to of ['guide', 'contract', 'own']) assert.doesNotMatch(linkMessage(entry, to), /Precio|\$|pago|cuota/i, `${entry.key} · ${to}`);
   assert.match(linkLine(item, PARTS), /^Apelación \(BIA\): \$3,500 \(en partes: cuota inicial \$500, luego 12 pagos mensuales de \$250\)\n/);
   assert.match(linkLine(item, PACKS), /: Individual \$100, Familiar \$150 \(pago único\)\n/);
+  assert.match(linkLine(item, TWO), /^Apelación \(BIA\): \$600 \(formas de pago: cuota inicial \$300, luego 1 pago mensual de \$300; o pago único de \$600\)\n/);
   assert.equal(payLine(ONCE, 'incluidos los costos de envío por USPS'), 'Pago único de $700, incluidos los costos de envío por USPS');
   assert.equal(payLine(PARTS), 'Pago de $3,500: cuota inicial $500, luego 12 pagos mensuales de $250');
   assert.equal(payLine(PACKS), 'Pago único: Individual $100 o Familiar $150');
@@ -193,9 +191,9 @@ test('cada servicio que se contrata tiene dos links: su guía y su contrato, con
       ? new RegExp(`\nCierre: con llamada\nVideo \\(archivo para enviar en el chat · \\d:\\d\\d · [\\d.]+ MB\\): https://${item.film.url}\nVideo y evaluación: https://${item.url}\nLlamada con el equipo: https://${item.ownUrl}\nContrato: https://${item.contractUrl}$`)
       : new RegExp(`\nCierre: lo hace él mismo\nVideo \\(archivo para enviar en el chat · \\d:\\d\\d · [\\d.]+ MB\\): https://${item.film.url}\nVideo y evaluación: https://${item.url}\nContrato directo: https://${item.contractUrl}$`));
     // El mensaje del primer link pide volver al chat; el del segundo no promete nada de la evaluación.
-    assert.match(linkMessage(item, null), /\nCuando termines, vuelve a este chat y escribe \*Listo\*\.$/, item.key);
-    assert.doesNotMatch(linkMessage(item, null), /contrato/i, item.key);
-    assert.doesNotMatch(linkMessage(item, null, 'contract'), /Listo|vuelve/, item.key);
+    assert.match(linkMessage(item), /\nCuando termines, vuelve a este chat y escribe \*Listo\*\.$/, item.key);
+    assert.doesNotMatch(linkMessage(item), /contrato/i, item.key);
+    assert.doesNotMatch(linkMessage(item, 'contract'), /Listo|vuelve/, item.key);
   }
   // Un servicio oculto no tiene link de contrato.
   for (const service of CONTYGO_SERVICES.filter(entry => entry.hidden)) assert.equal(getServiceContractUrl(service.id), null);
@@ -235,13 +233,13 @@ test('cada servicio dice cómo se cierra y tiene su página propia; solo Visa Ju
       // La llamada va segunda y es la que se envía al escribir «Listo»; el contrato, solo después.
       assert.deepEqual(doors.map(door => [door.key, door.title, Boolean(door.main)]), [['guide', 'Video y evaluación', false], ['own', 'Llamada con el equipo', true], ['contract', 'Contrato', false]]);
       assert.match(doors[2].hint, /Solo después de la llamada/);
-      assert.match(linkMessage(item, null, 'own'), /Agenda tu llamada con nuestro equipo, o pide que te llamemos ahora, aquí:\nhttps:\/\/landing\.contygo\.app\/empieza\/visa-juvenil$/);
-      assert.doesNotMatch(linkMessage(item, null, 'own'), /tú mismo/i, 'su página no ofrece hacerlo solo');
+      assert.match(linkMessage(item, 'own'), /Agenda tu llamada con nuestro equipo, o pide que te llamemos ahora, aquí:\nhttps:\/\/landing\.contygo\.app\/empieza\/visa-juvenil$/);
+      assert.doesNotMatch(linkMessage(item, 'own'), /tú mismo/i, 'su página no ofrece hacerlo solo');
     } else {
       assert.deepEqual(doors.map(door => [door.key, door.title, Boolean(door.main)]), [['guide', 'Video y evaluación', false], ['contract', 'Contrato directo', true]]);
-      assert.match(linkMessage(item, null, 'own'), /Puedes hacer tu contrato tú mismo o agendar una llamada con nuestro equipo:\nhttps:\/\/landing\.contygo\.app\/empieza\//);
+      assert.match(linkMessage(item, 'own'), /Puedes hacer tu contrato tú mismo o agendar una llamada con nuestro equipo:\nhttps:\/\/landing\.contygo\.app\/empieza\//);
     }
-    assert.doesNotMatch(linkMessage(item, null, 'own'), /Listo|vuelve/, item.key);
+    assert.doesNotMatch(linkMessage(item, 'own'), /Listo|vuelve/, item.key);
   }
   for (const service of CONTYGO_SERVICES.filter(entry => entry.hidden)) assert.equal(getServiceOwnPageUrl(service.id), null);
   assert.match(nextConfig, /source: `\/empieza\/\$\{alias\}`, destination: `\/empieza\/\$\{canonical\}`/);

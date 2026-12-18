@@ -115,7 +115,7 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
   const [open, setOpen] = useState(false);
   const [listed, setListed] = useState(false);
   const plans = plansOf(item, prices);
-  const text = () => linkMessage(item, plans);
+  const text = () => linkMessage(item);
   /* The two links of a catalogue service, each with what it is for; a product with one link keeps the single row. */
   const doors = linkDoors(item);
   const address = (url: string) => url.split("/").map((part, index) => index ? <span key={index}>/<wbr />{part}</span> : part);
@@ -174,7 +174,7 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
       </section>}
       {doors ? <div className={s.doors}>
         {doors.map((door, index) => {
-          const message = () => linkMessage(item, plans, door.key);
+          const message = () => linkMessage(item, door.key);
           return <section className={s.door} key={door.key} data-contract={door.main} aria-label={`${door.title} de ${item.name}`}>
             <header><b aria-hidden="true">{index + 1}</b><span><strong>{door.title}</strong><small>{door.hint}</small></span></header>
             <a className={s.url} href={`https://${door.url}`} target="_blank" rel="noopener noreferrer">{address(door.url)}</a>
@@ -315,7 +315,7 @@ export default function LinksMenu() {
               <li><b>Video del servicio</b> es el video nuevo como archivo, en un tamaño que WhatsApp deja enviar (menos de 16 MB): «Descargar» lo guarda para adjuntarlo en el chat y «Copiar link» copia su dirección. Es el mismo video que trae el link 1.</li>
               <li>Las <b>páginas para anuncios</b> (al final de la carta) son solo para la publicidad: no se envían en el chat. La única excepción es la de Visa Juvenil, que es su link de la llamada.</li>
               <li>El link de contrato reconoce al cliente si lo abre <b>en el mismo teléfono y desde la misma app</b> donde hizo su evaluación: lo saluda y pasa directo al contrato, sin preguntarle lo mismo. En otro teléfono o navegador le hace solo las preguntas que el contrato necesita.</li>
-              <li>«Copiar mensaje» copia el nombre, el precio, cómo se paga y ese link; «WhatsApp» abre el mismo mensaje para elegir el chat; «Link» copia solo el link. «Copiar toda la carta» copia todos los servicios con cómo se cierra cada uno, su video, sus links y cómo se usan, sin las páginas de anuncios: sirve para dárselo al bot.</li>
+              <li>«Copiar mensaje» copia el nombre del servicio y ese link, <b>sin el precio ni las formas de pago</b>: los costos de esta carta son solo para el equipo. «WhatsApp» abre el mismo mensaje para elegir el chat; «Link» copia solo el link. «Copiar toda la carta» copia todos los servicios con cómo se cierra cada uno, su video, sus links y cómo se usan, sin las páginas de anuncios: sirve para dárselo al bot.</li>
               <li>«Copiar requisitos» copia lo que el cliente necesita para su contrato y lo que sube a la plataforma, con el pago de hoy. Una lista marcada «Borrador» todavía no la confirmó Henry.</li>
               <li>El asistente responde con lo que ContyGo tiene escrito de cada servicio; en la fila de un servicio, responde sobre ese servicio. Si no tiene un dato, lo dice: confírmalo antes de responder.</li>
               <li>Henry Orellana es consultor de inmigración registrado en Utah. <b>No es abogado</b> y no da asesoría legal.</li>

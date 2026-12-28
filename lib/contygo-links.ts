@@ -19,6 +19,7 @@ import { getRebuildServiceFilm } from "@/lib/contygo-rebuild-media";
 import { CHAT_WORD } from "@/lib/contygo-api/messages";
 import { closesWithTeam } from "@/lib/contygo-llamadas";
 import { chatFilm } from "@/lib/contygo-video3";
+import { ECAS_FILM, ECAS_HELP, ECAS_NAME, ECAS_PATH } from "@/lib/cuenta-ecas";
 
 export const LINKS_HOST = "landing.contygo.app";
 /** The day the Club's prices were read on club.contygo.app. */
@@ -71,6 +72,10 @@ export type LinkItem = {
   who?: string;
   includes?: readonly string[];
   mind?: readonly string[];
+  /** A guide of the «información gratuita» (23-12-2026): nothing to contract, its film goes inside the chat. */
+  free?: true;
+  /** What the team does for the client instead, paid, at one fixed price. For the staff: never in «Copiar mensaje». */
+  help?: { name: string; dollars: number; note: string };
 };
 export type LinkSection = { id: string; chip: string; title: string; note: string; items: LinkItem[] };
 
@@ -102,6 +107,7 @@ export const LINKS_FLOW = [
   `A quien ya decidió y no necesita el video se le puede enviar de una vez el link «Contrato directo», solo en los servicios «${CLOSES_LABEL.self}».`,
   "Las páginas de anuncios (landing.contygo.app/empieza/…) son solo para la publicidad: no se envían en el chat y el bot no las usa. La única que se envía es la de Visa Juvenil, porque es su link «Llamada con el equipo».",
   "Lo que tiene un solo link (por ejemplo, la Preparación de Audiencia, que se reserva con Henry) se envía tal cual.",
+  "Las guías gratuitas (por ejemplo, la Cuenta ECAS) no tienen evaluación ni contrato: se envía su video dentro del chat (el archivo «Video») o el link de su página, que trae el video, los pasos escritos y los enlaces oficiales. No hay PDF para descargar. No se le pide al cliente su contraseña, su A-Number, sus códigos ni su código QR.",
 ].join("\n");
 /** Preparación de Audiencia (08-12-2026): no contract — its link opens the two hearings, and from there Henry's calendar. */
 const BOOK = "Elige tu audiencia y reserva tu hora con Henry aquí:";
@@ -143,6 +149,16 @@ export const LINK_SECTIONS: readonly LinkSection[] = [
     service("itin", "itin", "servicio-itin", "Número ITIN", "La solicitud del número fiscal individual ante el IRS."),
     service("impuestos", "impuestos", "servicio-impuestos", "Declaración de Impuestos", "La declaración de impuestos, individual o de la familia."),
     service("llc", "llc", "servicio-llc", "Creación de LLC", "La LLC en Florida y su número EIN."),
+  ] },
+  { id: "gratis", chip: "Guías gratis", title: "Información gratuita", note: "Guías que el cliente puede hacer solo, sin costo. El video se envía dentro del chat.", items: [
+    { key: "cuenta-ecas", name: `${ECAS_NAME} (guía gratuita)`, url: `${LINKS_HOST}${ECAS_PATH}`, art: "categoria-corte", free: true,
+      about: "Cómo crear y activar la cuenta del portal de la Corte de Inmigración (EOIR) para ver su expediente. Video paso a paso y enlaces oficiales.",
+      film: { url: `${LINKS_HOST}${ECAS_FILM.chatPath}`, path: ECAS_FILM.chatPath, poster: ECAS_FILM.thumb, seconds: ECAS_FILM.seconds, megabytes: ECAS_FILM.chatMegabytes },
+      help: { name: ECAS_HELP.name, dollars: ECAS_HELP.dollars, note: ECAS_HELP.staff },
+      who: "Para quien tiene un caso en la Corte de Inmigración, tiene 14 años o más y quiere consultar su expediente en línea.",
+      includes: ["El tutorial en video, de 5 minutos, con voz y subtítulos.", "Los mismos pasos, escritos en la página.", "Los enlaces a las páginas oficiales de EOIR."],
+      mind: ["La verificación de identidad se hace en persona, en una corte: la hace el cliente.", "No pedimos contraseñas, A-Number, códigos ni el código QR.", "Si tiene abogado o representante acreditado, él presenta los documentos."],
+      say: "Mira cómo crear y activar tu cuenta ECAS, paso a paso y gratis:" },
   ] },
   { id: "mas", chip: "Comunidad y más", title: "También en ContyGo", note: "La comunidad, la cita con Henry y el ingreso de los clientes.", items: [
     { key: "club", name: "Comunidad ContyGo Club", url: "club.contygo.app", art: "producto-club", about: "La comunidad de pago, con sesiones en vivo. Precio de los primeros 100 miembros.",
@@ -195,12 +211,16 @@ export function linkMessage(item: LinkItem, to: "guide" | "contract" | "own" = "
   return `*${clean(item.name)}*\n${tail}`;
 }
 
+/** The paid way of a free guide, for the team and the bot: «Opcional, con un asesor de ContyGo: $25. …». */
+export const helpLine = (help: NonNullable<LinkItem["help"]>) => `Opcional, ${lower(help.name)}: ${money(help.dollars)}. ${help.note}`;
+
 /** A service in «Copiar toda la carta» (what the bot is given): how it is closed, its film as a file and its links, each
  *  named as on its row, in the order they are sent. Never the page of its ads. */
 export function linkLine(item: LinkItem, plans: LinkPlan[] | null | undefined) {
   const doors = linkDoors(item);
   const film = filmLine(item);
-  const links = doors ? `${item.closes ? `Cierre: ${lower(CLOSES_LABEL[item.closes])}\n` : ""}${film ? `${film}\n` : ""}${doors.map(door => `${door.title}: https://${door.url}`).join("\n")}` : `${film ? `${film}\n` : ""}https://${item.url}`;
+  const links = doors ? `${item.closes ? `Cierre: ${lower(CLOSES_LABEL[item.closes])}\n` : ""}${film ? `${film}\n` : ""}${doors.map(door => `${door.title}: https://${door.url}`).join("\n")}` : `${film ? `${film}\n` : ""}${item.free ? "Página de la guía: " : ""}https://${item.url}`;
+  if (item.free) return `${clean(item.name)}: gratis\n${links}${item.help ? `\n${helpLine(item.help)}` : ""}`;
   if (!plans?.length) return `${clean(item.name)}\n${links}`;
   const one = plans.length === 1 ? plans[0] : null;
   const pay = paidAtOnce(plans) ? " (pago único)" : one?.ways?.length ? ` (${one.ways.length > 1 ? "formas de pago" : "en partes"}: ${waysLine(one)})` : "";

@@ -87,6 +87,11 @@
 .byCall{display:inline-block;padding:3px 9px;border-radius:40px;background:#fff;color:var(--navy);font:800 12px/1.1 var(--head)}
 .bySelf{display:inline-block;padding:3px 9px;border-radius:40px;box-shadow:inset 0 0 0 1.5px #ffffff59;color:#fff;font:800 12px/1.1 var(--head)}
 .once{display:inline-block;padding:3px 9px;border-radius:40px;box-shadow:inset 0 0 0 1.5px #8dffb580;color:var(--mint);font:800 12px/1.1 var(--head)}
+/* A free guide (23-12-2026): what the team can do for the client instead, paid — for the staff only. */
+.helpWay{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px;margin:9px 0 0;padding:9px 11px;border-radius:12px;background:#0000002e;box-shadow:inset 0 0 0 1px #ffffff14;font-size:14.5px;font-weight:700;line-height:1.25;color:#e6eefb}
+.helpWay b{font:800 16px/1 var(--head);white-space:nowrap;color:var(--mint)}
+.helpWay .dots{border-bottom-width:2px;translate:0 -3px}
+.helpWay small{flex-basis:100%;font-size:12.5px;font-weight:600;line-height:1.3;color:var(--muted)}
 .planPay{display:block!important;margin-top:1px!important;font-size:12.5px!important;font-weight:600!important;color:var(--muted)!important}
 .pay{margin:9px 0 0;padding:10px 11px 11px;border-radius:12px;background:#0000002e;box-shadow:inset 0 0 0 1px #ffffff14}
 .pay h4{margin:0 0 7px;font:800 13.5px/1.1 var(--head);letter-spacing:0;color:var(--sky)}
@@ -239,6 +244,9 @@
   .price,.plans b{font-size:15.5px;color:#061b3d;text-shadow:none}
   .about,.plans li{font-size:11px;color:#56637a}
   .plans,.pay{padding:4px 8px;background:#f3f7f4;box-shadow:none}
+  .helpWay{padding:4px 8px;background:#f3f7f4;box-shadow:none;font-size:11px;color:#56637a}
+  .helpWay b{font-size:12.5px;color:#061b3d}
+  .helpWay small{font-size:10.5px;color:#56637a}
   .pay h4{margin-bottom:3px;font-size:11px;color:#061b3d}
   .part{padding:2px 6px;background:none;box-shadow:inset 0 0 0 1px #d5dfe8}
   .part b,.people b{font-size:12.5px;color:#061b3d}

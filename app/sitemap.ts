@@ -5,6 +5,7 @@ import type { MetadataRoute } from "next";
 import { VISIBLE_SERVICES } from "@/lib/contygo-catalog";
 import { getServiceGuideUrl } from "@/lib/contygo";
 import { SITE_URL } from "@/lib/site";
+import { ECAS_PATH } from "@/lib/cuenta-ecas";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
@@ -16,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: 0.9,
     })),
+    { url: `${SITE_URL}${ECAS_PATH}`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     {
       url: `${SITE_URL}/califica`,
       lastModified: now,

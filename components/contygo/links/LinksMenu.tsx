@@ -133,7 +133,7 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
             <span className={s.price}>{plans.length > 1 && <small>desde</small>}{money(plans[0].dollars)}{plans.length === 1 && plans[0].per ? <sub>{plans[0].per}</sub> : null}</span>
           ) : plans === null ? <span className={s.pending} aria-label="Cargando el precio" /> : null}
         </div>
-        {(item.top || once || item.closes) && <p className={s.tags}>{item.top && <span className={s.top}>Más pedido</span>}{item.closes && <span className={item.closes === "team" ? s.byCall : s.bySelf}>{CLOSES_LABEL[item.closes]}</span>}{once && <span className={s.once}>Pago único</span>}</p>}
+        {(item.top || once || item.closes || item.free) && <p className={s.tags}>{item.free && <span className={s.top}>Gratis</span>}{item.top && <span className={s.top}>Más pedido</span>}{item.closes && <span className={item.closes === "team" ? s.byCall : s.bySelf}>{CLOSES_LABEL[item.closes]}</span>}{once && <span className={s.once}>Pago único</span>}</p>}
         <p className={s.about}>{item.about}</p>
         {plans && plans.length > 1 && (
           <ul className={s.plans}>
@@ -146,6 +146,7 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
           </ul>
         )}
         {parts && <Pay plan={parts} />}
+        {item.help && <p className={s.helpWay}><span>Opcional · {item.help.name}</span><i className={s.dots} /><b>{money(item.help.dollars)}</b><small>{item.help.note}</small></p>}
         <div className={s.meta} data-alone={doors ? "" : undefined}>
           {!doors && <a className={s.url} href={`https://${item.url}`} target="_blank" rel="noopener noreferrer">{address(item.url)}</a>}
           {details && (
@@ -164,7 +165,7 @@ function Dish({ item, prices, flash, onJump }: { item: LinkItem; prices: PriceMa
       </div>
       {item.film && <section className={s.film} aria-label={`Video de ${item.name}`}>
         <a className={s.filmShot} href={item.film.path} target="_blank" rel="noopener noreferrer" aria-label={`Ver el video de ${item.name}`}><Image src={item.film.poster} alt="" width={184} height={104} />{Icon.play}</a>
-        <span><strong>Video del servicio</strong><small>{filmLength(item.film.seconds)} min · {item.film.megabytes} MB. El archivo, para enviarlo dentro del chat.{doors ? " Es el mismo video del link 1." : ""}</small></span>
+        <span><strong>{item.free ? "Video de la guía" : "Video del servicio"}</strong><small>{filmLength(item.film.seconds)} min · {item.film.megabytes} MB. El archivo, para enviarlo dentro del chat.{doors ? " Es el mismo video del link 1." : ""}{item.free ? " En formato vertical, para verlo en el celular." : ""}</small></span>
         <a className={s.url} href={item.film.path} target="_blank" rel="noopener noreferrer">{address(item.film.url)}</a>
         <div className={s.acts}>
           <Copy text={() => `https://${item.film!.url}`} label="Copiar link" icon={Icon.link} />

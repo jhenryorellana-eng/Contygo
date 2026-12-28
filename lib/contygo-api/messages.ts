@@ -129,6 +129,10 @@ export const whatsappSwitchToAdvisorMessage = (serviceName: string, progress: { 
 /** Lotería de Visas (26-10-2026): «Que ContyGo lo haga por ti», mientras ese camino no se contrata en línea. */
 export const whatsappLotteryMessage = (name?: string | null, ref?: string | null) =>
   `Hola, quiero que ContyGo haga mi inscripción en la Lotería de Visas DV-2027 si abre.${name?.trim() ? ` Me llamo ${name.trim()}.` : ""} Vi la guía en la web de ContyGo${ref ? ` (ref. ${ref})` : ""}.`;
+/** Cuenta ECAS (23-12-2026): «Hazlo con un asesor», mientras esa ayuda pagada no se contrata en línea. Sin datos del caso:
+ *  la guía no pide A-Number, contraseña ni códigos, y este mensaje tampoco. */
+export const whatsappEcasMessage = () =>
+  "Hola, quiero crear mi cuenta ECAS con un asesor de ContyGo. Vi la guía en la web de ContyGo.";
 export const whatsappHearingMessage = (serviceName: string, ref?: string | null) =>
   `Hola Henry, quiero orientación sobre ${serviceName}, que vi en la web de ContyGo${ref ? ` (ref. ${ref})` : ""}.`;
 export const whatsappAsylumMessage = (serviceName: string, ref?: string | null) =>

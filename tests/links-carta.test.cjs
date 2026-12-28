@@ -48,8 +48,8 @@ test('la página se dibuja sin precios inventados y no es para los buscadores', 
   assert.equal((html.match(/>Contrato directo</g) || []).length, items.filter(item => item.closes === 'self').length + 1, 'Visa Juvenil no lo tiene: su contrato va después de la llamada');
   assert.equal((html.match(/>Página del servicio</g) || []).length, 0, 'la página de anuncios ya no es un link de la fila');
   assert.match(html, /Así se usan los links[\s\S]*con un asesor o con el bot[\s\S]*vuelve al chat y escribe <strong>«Listo»<\/strong>/);
-  // Lo que el cliente pregunta después sale del catálogo, bajo «Qué incluye».
-  assert.equal((html.match(/>Qué incluye</g) || []).length, items.filter(item => item.slug).length);
+  // Lo que el cliente pregunta después sale del catálogo, bajo «Qué incluye»; una guía gratuita (23-12-2026) trae lo suyo.
+  assert.equal((html.match(/>Qué incluye</g) || []).length, items.filter(item => item.slug || item.free).length);
   assert.equal((html.match(/Más pedido/g) || []).length, 3);
   // Sin los precios vivos solo se ven los del Club y la asesoría, que son productos aparte.
   // La asesoría con Henry: $70, la cifra que dictó el dueño el 03-12-2026.
@@ -287,7 +287,7 @@ test('cada servicio tiene su video nuevo como archivo que cabe en un chat, y lo 
   // La página: el video abre cada fila, con «Copiar link», «Descargar» y «Ver»; las páginas de anuncios, aparte.
   const html = renderToStaticMarkup(React.createElement(require('../components/contygo/links/LinksMenu.tsx').default));
   assert.equal((html.match(/>Video del servicio</g) ?? []).length, services.length + 1, 'una vez por servicio, y otra en la nota del pie que lo explica');
-  assert.equal((html.match(/ download="ContyGo - [^"]+\.mp4"/g) ?? []).length, services.length);
+  assert.equal((html.match(/ download="ContyGo - [^"]+\.mp4"/g) ?? []).length, services.length + items.filter(item => item.free && item.film).length, 'uno por servicio y uno por guía gratuita');
   assert.match(html, /href="\/video\/visa-juvenil\.mp4" download="ContyGo - Visa Juvenil Premium\.mp4"/);
   assert.match(html, /Páginas para anuncios[\s\S]*No se envían en el chat y el bot no las usa/);
   assert.deepEqual(adPages().map(page => page.key), items.filter(item => item.ownUrl).map(item => item.key));

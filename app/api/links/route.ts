@@ -3,7 +3,9 @@
    directos, mas no los de los ADS». The same data /links shows (lib/contygo-links.ts), as JSON: for each service its
    film as a file that fits inside a chat, its «video y evaluación» link, its contract link, how it is closed and what
    is sent when the client writes «Listo». Never the page of its ads — only the call link of the service the team
-   closes, which is that page. Nothing here is private: every address is a public page of the site. */
+   closes, which is that page. Nothing here is private: every address is a public page of the site.
+   `guides` (23-12-2026): the «información gratuita» — each free guide with its film as a file for the chat and its
+   page. `paidHelp` is what the team can do instead for a fixed price; it is not contracted online yet. */
 import { NextResponse } from "next/server";
 import { CHAT_WORD } from "@/lib/contygo-api/messages";
 import { LINKS_FLOW, LINKS_HOST, LINK_SECTIONS, linkDoors } from "@/lib/contygo-links";
@@ -30,6 +32,17 @@ export function GET() {
       afterWord: next ? { send: next.key === "own" ? "call" as const : "contract" as const, url: web(next.url) } : null,
     };
   });
-  return NextResponse.json({ word: CHAT_WORD, videoLimitMegabytes: CHAT_VIDEO_LIMIT_MB, flow: LINKS_FLOW, services },
+  const guides = LINK_SECTIONS.flatMap(section => section.items).filter(item => item.free).map(item => ({
+    id: item.key,
+    name: item.name,
+    about: item.about,
+    free: true,
+    video: item.film ? { url: web(item.film.url), poster: web(`${LINKS_HOST}${item.film.poster}`), seconds: item.film.seconds, megabytes: item.film.megabytes } : null,
+    pageUrl: web(item.url),
+    forWhom: item.who ?? null,
+    keepInMind: item.mind ?? [],
+    paidHelp: item.help ? { name: item.help.name, priceDollars: item.help.dollars, how: item.help.note } : null,
+  }));
+  return NextResponse.json({ word: CHAT_WORD, videoLimitMegabytes: CHAT_VIDEO_LIMIT_MB, flow: LINKS_FLOW, services, guides },
     { headers: { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "public, max-age=300" } });
 }

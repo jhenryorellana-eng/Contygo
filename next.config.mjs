@@ -36,7 +36,9 @@ const nextConfig = {
       "evaluacion-asilo": "evaluacion-asilo", apelacion: "apelacion", reapertura: "reapertura", "cambio-corte": "cambio-corte", audiencia: "preparacion-audiencia",
       itin: "itin", impuestos: "impuestos", llc: "llc",
     };
-    return Object.entries(films).map(([short, id]) => ({ source: `/video/${short}.mp4`, destination: `/contygo/films/v3/${id}-v3-chat.mp4` }));
+    // The free guides (23-12-2026): the film of the «Cuenta ECAS» as a file for the chat.
+    const guides = [{ source: "/video/ecas.mp4", destination: "/contygo/ecas/cuenta-ecas-movil.mp4" }];
+    return [...Object.entries(films).map(([short, id]) => ({ source: `/video/${short}.mp4`, destination: `/contygo/films/v3/${id}-v3-chat.mp4` })), ...guides];
   },
 
   // Variantes de URL → slug canónico (para que ningún anuncio caiga en 404). Cada servicio del catálogo
@@ -67,6 +69,8 @@ const nextConfig = {
       "loteria-de-visas": ["loteria-visas-dv-2027", "loteria-dv-2027", "loteria", "loteria-visas", "loteria-de-visas-2027", "dv-2027", "dv2027", "visa-2027"],
       // El link directo de ContyGo Club (app/club, 18-11-2026): otras formas de escribirlo.
       club: ["comunidad", "contygo-club", "contygoclub", "club-contygo"],
+      // The free guide «Cómo crear y activar tu cuenta ECAS» (app/cuenta-ecas, 23-12-2026): other ways of writing it.
+      "cuenta-ecas": ["ecas", "cuentaecas", "cuenta-eoir", "portal-eoir", "guia-ecas"],
       terminos: ["terminos-y-condiciones", "terminos-condiciones"],
       privacidad: ["politica-de-privacidad", "privacidad-politica"],
     };
@@ -78,7 +82,7 @@ const nextConfig = {
     const presentations = [{ source: "/servicios/:slug", destination: "/:slug", permanent: false }];
     // The contract link of each service (/contrato/<servicio>, 09-12-2026) answers to the same short names as its guide
     // (/contrato/permiso, /contrato/i360…), so the team's card can give short links for both. Without a service, the cover.
-    const notServices = new Set(["loteria-de-visas", "club", "terminos", "privacidad"]);
+    const notServices = new Set(["loteria-de-visas", "club", "cuenta-ecas", "terminos", "privacidad"]);
     const contracts = [
       { source: "/contrato", destination: "/", permanent: false },
       ...Object.entries(map).filter(([canonical]) => !notServices.has(canonical)).flatMap(([canonical, aliases]) =>

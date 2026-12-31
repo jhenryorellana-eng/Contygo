@@ -20,6 +20,7 @@ const ask = body => POST(b.request('/api/llamadas', { serviceId: 'visa-juvenil',
 const leadPut = () => net.calls.find(call => call.method === 'PUT' && call.path.startsWith('/leads/'));
 const handoff = () => net.calls.find(call => call.method === 'POST' && call.path === '/handoffs');
 test.beforeEach(() => {
+  delete process.env.TURNSTILE_SECRET_KEY; // el CI la define; sin ella, fuera de producción no se pide CAPTCHA
   freshModules(); net = mockFetch(); contygoDefaults(net); b = browser(); b.newIp(); windows = teamWindows();
   net.on('GET', '/team-availability', availability);
   net.on('POST', '/handoffs', { status: 200, body: { ok: true } });

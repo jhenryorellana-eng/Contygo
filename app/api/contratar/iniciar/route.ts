@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { contractService } from "@/lib/contygo-catalog";
 import { checkoutEnabled, isExternalRef, isIdempotencyKey, publicRef } from "@/lib/contygo-api/checkout";
 import { startContract } from "@/lib/contygo-api/flow";
-import { sanitizeAttribution } from "@/lib/contygo-api/lead";
+import { originTokenOf, sanitizeAttribution } from "@/lib/contygo-api/lead";
 import { checkLimits, clientIp, fail, guarded, json, readBrowserJson, verifyCaptcha } from "@/lib/contygo-api/server";
 
 // «Contratar», 1.ª llamada: contygo envía el código al correo. CAPTCHA y límite propio por IP van
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     if (!captcha.ok) return fail(captcha.code, captcha.code === "captcha_not_configured" || captcha.code === "captcha_unavailable" ? 503 : 403);
 
     const outcome = await startContract({
-      localServiceId: local.id, externalRef: body.externalRef, form: body.form, answers: body.answers, attribution: sanitizeAttribution(body.attribution),
+      localServiceId: local.id, externalRef: body.externalRef, form: body.form, answers: body.answers, attribution: sanitizeAttribution(body.attribution), originToken: originTokenOf(body.attribution),
     }, body.idempotencyKey);
     const headers: Record<string, string> = outcome.step === "RETRY_LATER" && outcome.retryAfter ? { "Retry-After": String(outcome.retryAfter) } : {};
     return json({ ok: true, outcome }, 200, headers);

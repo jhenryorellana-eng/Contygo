@@ -4,6 +4,7 @@ import "./globals.css";
 import "./agent.css";
 import { MetaPixel } from "@/components/meta/MetaPixel";
 import { PixelRouteTracker } from "@/components/meta/PixelRouteTracker";
+import LinkOrigin from "@/components/contygo/LinkOrigin";
 import { ConsentBanner } from "@/components/meta/ConsentBanner";
 import AgentWidget from "@/components/agent/AgentWidget";
 
@@ -108,6 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es" data-style="clasico" className={`${sourceSans.variable} ${sourceSerif.variable} ${nunito.variable} ${nunitoSans.variable}`}>
       <body>
         {children}
+        <LinkOrigin />
         <MetaPixel />
         <PixelRouteTracker />
         <ConsentBanner />

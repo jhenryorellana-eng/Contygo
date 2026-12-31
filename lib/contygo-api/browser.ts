@@ -154,10 +154,34 @@ export const newExternalRef = () => `web-${newIdempotencyKey()}`;
 /** Referencia corta y pública del intento web (sin PII): «WEB-» + los últimos 6 del externalRef. */
 export const publicRef = (externalRef: string) => `WEB-${externalRef.slice(-6).toUpperCase()}`;
 
-/** Para la atribución del lead: la página sin query ni fragmento, y solo las claves utm_*. */
-export function pageAttribution(): { sourceUrl: string; utm: Record<string, string> } | undefined {
+/**
+ * El token «?origen=» del enlace que manda el bot (31-12-2026): contygo une a la persona con la ficha de su chat si escribe el
+ * mismo teléfono. Se recuerda en la pestaña, porque al pasar a otra página el enlace ya no lo lleva. Solo lleva ids.
+ */
+const ORIGIN_KEY = "contygo-origen";
+const ORIGIN_TOKEN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+export const isOriginToken = (value: unknown): value is string => typeof value === "string" && value.length <= 1024 && ORIGIN_TOKEN.test(value);
+function linkOrigin(params: URLSearchParams): string | undefined {
+  const fresh = params.get("origen");
+  if (isOriginToken(fresh)) { write(ORIGIN_KEY, { v: 1, token: fresh }); return fresh; }
+  const kept = read<{ v: 1; token: unknown }>(ORIGIN_KEY)?.token;
+  return isOriginToken(kept) ? kept : undefined;
+}
+/** Al abrir la página: guarda el token y, si quedó guardado, lo quita de la barra. Sin almacenamiento sigue en la dirección. */
+export function keepLinkOrigin() {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  const token = linkOrigin(url.searchParams);
+  if (!token || !url.searchParams.has("origen") || read<{ v: 1; token: unknown }>(ORIGIN_KEY)?.token !== token) return;
+  url.searchParams.delete("origen");
+  window.history.replaceState(window.history.state, "", url);
+}
+
+/** Para la atribución del lead: la página sin query ni fragmento, solo las claves utm_* y, si vino del bot, su token. */
+export function pageAttribution(): { sourceUrl: string; utm: Record<string, string>; originToken?: string } | undefined {
   if (typeof window === "undefined") return undefined;
   const params = new URLSearchParams(window.location.search);
   const utm = Object.fromEntries(Array.from(params.entries()).filter(([key]) => key.startsWith("utm_")));
-  return { sourceUrl: `${window.location.origin}${window.location.pathname}`, utm };
+  const originToken = linkOrigin(params);
+  return { sourceUrl: `${window.location.origin}${window.location.pathname}`, utm, ...(originToken ? { originToken } : {}) };
 }

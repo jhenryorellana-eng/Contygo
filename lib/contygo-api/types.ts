@@ -143,6 +143,8 @@ export interface UpsertLeadBody {
   email?: string;
   attribution?: Attribution;
   aiSummary?: string;
+  /** De qué ficha del bot viene (POST /leads/{ref}/origin). contygo solo lo mira la primera vez que ve la referencia. */
+  originToken?: string;
 }
 
 /** GET /team-availability: cuándo atiende una persona del equipo. Ventanas en UTC, sin identidades. */

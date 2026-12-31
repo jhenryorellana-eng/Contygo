@@ -126,6 +126,21 @@ test('lead: PUT /leads/<externalRef de la UI>, source web, E.164, atribución si
   assert.equal(b.jar.size, 0);
 });
 
+test('origen: el token del enlace del bot va aparte de la atribución en el registro y al contratar; uno sin forma de token no sale', async () => {
+  const net = mockFetch(); contygoDefaults(net);
+  const b = browser();
+  const puts = () => net.calls.filter(call => call.method === 'PUT').map(call => call.json);
+  const lead = attribution => post(leadRoute, b, '/api/contratar/lead', { serviceId: 'visa-juvenil', externalRef: EXTERNAL_REF, displayName: 'Ana', phone: '(305) 555-0199', answers: {}, attribution });
+  await lead({ sourceUrl: 'https://landing.invalid/contrato/x', utm: {}, originToken: 'abc.def' });
+  assert.equal(puts()[0].originToken, 'abc.def');
+  assert.equal('originToken' in puts()[0].attribution, false, 'contygo rechaza claves que no conoce dentro de la atribución');
+  await lead({ originToken: '<script>' });
+  assert.equal('originToken' in puts()[1], false);
+  // El aviso a ventas puede ser lo primero que contygo sabe de la referencia: también lo lleva.
+  await start(b, { answers: { [ids.visaQ]: true }, attribution: { originToken: 'abc.def' } });
+  assert.equal(puts().at(-1).originToken, 'abc.def');
+});
+
 test('«Contratar» en dos pasos sin estado: la UI guarda cuerpo, sobre y ticket; clave nueva por intento; token firmado al final', async () => {
   const net = mockFetch(); contygoDefaults(net);
   const logs = captureConsole();

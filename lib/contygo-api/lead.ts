@@ -7,6 +7,7 @@
    aiSummary nunca lleva datos sensibles ni las respuestas.
    ============================================================ */
 import { contractService } from "@/lib/contygo-catalog";
+import { isOriginToken } from "./browser";
 import { contygoApi, type CallBudget } from "./client";
 import type { Attribution, UpsertLeadBody } from "./types";
 
@@ -32,6 +33,12 @@ export function sanitizeAttribution(input: unknown): Attribution | undefined {
   return Object.keys(result).length ? result : undefined;
 }
 
+/** El token del bot que trae la atribución del navegador, si tiene forma de token. contygo comprueba la firma. */
+export function originTokenOf(input: unknown): string | undefined {
+  const token = input && typeof input === "object" ? (input as { originToken?: unknown }).originToken : undefined;
+  return isOriginToken(token) ? token : undefined;
+}
+
 /** Para ventas: el servicio y el veredicto de contygo, nunca las respuestas. */
 export function leadSummary(localServiceId: string, eligible: boolean | null) {
   const service = contractService(localServiceId)?.name ?? localServiceId;
@@ -42,7 +49,7 @@ export function leadSummary(localServiceId: string, eligible: boolean | null) {
 
 export function buildLeadBody(
   person: { fullName: string; phoneE164: string; email?: string },
-  context: { localServiceId: string; eligible: boolean | null; attribution?: Attribution },
+  context: { localServiceId: string; eligible: boolean | null; attribution?: Attribution; originToken?: string },
 ): UpsertLeadBody {
   return {
     fullName: person.fullName.slice(0, 120),
@@ -51,6 +58,7 @@ export function buildLeadBody(
     ...(person.email ? { email: person.email } : {}),
     ...(context.attribution ? { attribution: { ...context.attribution } } : {}),
     aiSummary: leadSummary(context.localServiceId, context.eligible),
+    ...(context.originToken ? { originToken: context.originToken } : {}),
   };
 }
 

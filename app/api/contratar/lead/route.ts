@@ -3,7 +3,7 @@ import { contractService } from "@/lib/contygo-catalog";
 import { remoteServiceFor } from "@/lib/contygo-api/catalog";
 import { isExternalRef, normalizeEmail, normalizePhone, sanitizeAnswers, toEvaluateAnswers } from "@/lib/contygo-api/checkout";
 import { contygoApi } from "@/lib/contygo-api/client";
-import { buildLeadBody, sanitizeAttribution, syncLead } from "@/lib/contygo-api/lead";
+import { buildLeadBody, originTokenOf, sanitizeAttribution, syncLead } from "@/lib/contygo-api/lead";
 import { LEAD_CAPTCHA_ACTION, checkLimits, clientIp, fail, guarded, json, readBrowserJson, verifyCaptcha } from "@/lib/contygo-api/server";
 
 // En cuanto el recorrido tiene nombre y teléfono: PUT /leads/{externalRef}, con el externalRef
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     const eligible = await verdict(local.id, body.answers);
     // El correo (21-10-2026) va si es válido; uno mal escrito no impide registrar a la persona.
     const email = normalizeEmail(body.email) ?? undefined;
-    const result = await syncLead(body.externalRef, buildLeadBody({ fullName, phoneE164, ...(email ? { email } : {}) }, { localServiceId: local.id, eligible, attribution: sanitizeAttribution(body.attribution) }));
+    const result = await syncLead(body.externalRef, buildLeadBody({ fullName, phoneE164, ...(email ? { email } : {}) }, { localServiceId: local.id, eligible, attribution: sanitizeAttribution(body.attribution), originToken: originTokenOf(body.attribution) }));
     return result.ok ? json({ ok: true }) : fail("lead_not_registered", 502, { code: result.code });
   });
 }

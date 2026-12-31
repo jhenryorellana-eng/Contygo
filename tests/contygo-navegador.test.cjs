@@ -60,3 +60,25 @@ test('atribución: la página sin query y solo las claves utm_*', () => {
   fakeWindow();
   assert.deepEqual(browserState.pageAttribution(), { sourceUrl: 'https://landing.invalid/contygo-app/v7', utm: { utm_source: 'facebook' } });
 });
+
+test('origen: el token del enlace del bot se guarda en la pestaña, sale de la barra y acompaña al registro', () => {
+  const { session } = fakeWindow();
+  const at = search => { window.location.search = search; window.location.href = `https://landing.invalid/contrato/permiso${search}`; };
+  let shown = null;
+  window.history = { state: { n: 1 }, replaceState: (state, _title, url) => { shown = [state, String(url)]; } };
+  assert.equal('originToken' in browserState.pageAttribution(), false, 'sin enlace del bot no hay token');
+  at('?origen=abc_1.def-2&utm_source=whatsapp');
+  browserState.keepLinkOrigin();
+  assert.deepEqual(shown, [{ n: 1 }, 'https://landing.invalid/contrato/permiso?utm_source=whatsapp']);
+  at('');
+  assert.equal(browserState.pageAttribution().originToken, 'abc_1.def-2', 'en otra página de la misma pestaña sigue ahí');
+  session.clear();
+  for (const bad of ['x', 'a.b.c', 'a.<script>', `a.${'b'.repeat(1100)}`]) {
+    at(`?origen=${encodeURIComponent(bad)}`);
+    assert.equal('originToken' in browserState.pageAttribution(), false, bad.slice(0, 20));
+  }
+  fakeWindow({ broken: true });
+  at('?origen=abc_1.def-2');
+  assert.doesNotThrow(() => browserState.keepLinkOrigin());
+  assert.equal(browserState.pageAttribution().originToken, 'abc_1.def-2', 'sin almacenamiento sale de la dirección');
+});

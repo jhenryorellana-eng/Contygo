@@ -103,6 +103,8 @@ interface Attempt {
   /** Búsqueda perezosa del nombre (catálogo): solo si hay que avisar a ventas, nunca antes del canje. */
   resolveServiceName?: (budget: { deadline: number }) => Promise<string | null>;
   person: { fullName: string; phoneE164: string } | null;
+  /** El token del bot: este aviso puede ser lo primero que contygo sabe de la referencia. */
+  originToken?: string;
 }
 
 /** Best-effort: deja en el lead que intentó contratar y necesita ayuda. Nunca lanza ni retrasa más del margen. */
@@ -113,7 +115,7 @@ async function reportAttempt(attempt: Attempt, code: string) {
     if (attempt.serviceName === null && attempt.resolveServiceName) attempt.serviceName = await attempt.resolveServiceName({ deadline }).catch(() => null);
     await syncLead(
       attempt.externalRef,
-      buildAttemptBody(attempt.person, attempt.serviceName ?? "servicio", code),
+      { ...buildAttemptBody(attempt.person, attempt.serviceName ?? "servicio", code), ...(attempt.originToken ? { originToken: attempt.originToken } : {}) },
       { deadline: Math.max(attempt.deadline, Date.now() + REPORT_MARGIN_MS) },
     );
   } catch { /* El aviso es un extra: la persona ya recibe su salida por WhatsApp. */ }
@@ -178,6 +180,7 @@ export interface StartInput {
   form: unknown;
   answers: unknown;
   attribution?: Attribution;
+  originToken?: string;
 }
 
 /** Quién es, para el resumen del lead, antes de que la ficha esté validada del todo. Solo si hay nombre y teléfono de EE. UU. */
@@ -203,6 +206,7 @@ export async function startContract(input: StartInput, idempotencyKey: string, o
     deadline,
     serviceName: contractService(input.localServiceId)?.name ?? null,
     person: personFromForm(input.form),
+    originToken: input.originToken,
   };
 
   let service;
@@ -253,7 +257,7 @@ export async function startContract(input: StartInput, idempotencyKey: string, o
   // El lead se actualiza con el nombre completo y el correo. Si falla, no bloquea la venta.
   await syncLead(input.externalRef, buildLeadBody(
     { fullName: form.value.fullName, phoneE164: form.value.phoneE164, email: form.value.email },
-    { localServiceId: input.localServiceId, eligible: true, attribution: input.attribution },
+    { localServiceId: input.localServiceId, eligible: true, attribution: input.attribution, originToken: input.originToken },
   ), { deadline: Math.min(deadline, Date.now() + LEAD_SYNC_MS) });
 
   // Con poco plazo no se llama: contygo enviaría el código y la respuesta (con el verificationId) ya no llegaría al

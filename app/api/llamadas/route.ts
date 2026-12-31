@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { contractService } from "@/lib/contygo-catalog";
 import { isExternalRef, normalizePhone } from "@/lib/contygo-api/checkout";
 import { contygoApi } from "@/lib/contygo-api/client";
-import { sanitizeAttribution, syncLead } from "@/lib/contygo-api/lead";
+import { originTokenOf, sanitizeAttribution, syncLead } from "@/lib/contygo-api/lead";
 import { LEAD_CAPTCHA_ACTION, checkLimits, clientIp, fail, guarded, json, readBrowserJson, verifyCaptcha } from "@/lib/contygo-api/server";
 import { callHandoff, callSummary, isCallSlot, knownTimezone, type CallMode } from "@/lib/contygo-llamadas";
 
@@ -47,7 +47,8 @@ export async function POST(req: NextRequest) {
 
     const summary = callSummary({ serviceName: local.name, mode, startsAt, officeTimezone, clientTimezone: knownTimezone(body.timezone) });
     const attribution = sanitizeAttribution(body.attribution);
-    const lead = await syncLead(body.externalRef, { fullName, phoneE164, source: "web", ...(attribution ? { attribution } : {}), aiSummary: summary });
+    const originToken = originTokenOf(body.attribution);
+    const lead = await syncLead(body.externalRef, { fullName, phoneE164, source: "web", ...(attribution ? { attribution } : {}), ...(originToken ? { originToken } : {}), aiSummary: summary });
     if (!lead.ok) return fail("lead_not_registered", 502, { code: lead.code });
     // El aviso al puesto. Si la clave de la landing no tiene ese permiso (403) o el CRM tarda, el lead ya quedó con su pedido.
     let alerted = false;
